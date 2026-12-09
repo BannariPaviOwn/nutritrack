@@ -1,18 +1,24 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
+import { postAuthHomePath } from "@/lib/auth/admin-emails";
 import { SESSION_COOKIE } from "@/lib/auth/constants";
 import { getAuthSecret, isSupabaseConfigured } from "@/lib/mode";
 
 const publicPaths = new Set(["/login", "/signup"]);
 
-async function hasLocalSession(request: NextRequest): Promise<boolean> {
+async function localSessionEmail(
+  request: NextRequest,
+): Promise<string | null> {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
-  if (!token) return false;
+  if (!token) return null;
   try {
-    await jwtVerify(token, new TextEncoder().encode(getAuthSecret()));
-    return true;
+    const { payload } = await jwtVerify(
+      token,
+      new TextEncoder().encode(getAuthSecret()),
+    );
+    return typeof payload.email === "string" ? payload.email : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -35,7 +41,7 @@ export async function middleware(request: NextRequest) {
 
       if (user && isPublic) {
         const url = request.nextUrl.clone();
-        url.pathname = "/today";
+        url.pathname = postAuthHomePath(user.email ?? "");
         return NextResponse.redirect(url);
       }
 
@@ -45,7 +51,8 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  const loggedIn = await hasLocalSession(request);
+  const email = await localSessionEmail(request);
+  const loggedIn = Boolean(email);
 
   if (!loggedIn && !isPublic && pathname !== "/") {
     const url = request.nextUrl.clone();
@@ -55,7 +62,7 @@ export async function middleware(request: NextRequest) {
 
   if (loggedIn && isPublic) {
     const url = request.nextUrl.clone();
-    url.pathname = "/today";
+    url.pathname = postAuthHomePath(email!);
     return NextResponse.redirect(url);
   }
 

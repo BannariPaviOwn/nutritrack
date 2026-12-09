@@ -41,7 +41,7 @@ Seeded from `data/templates/demo-store.json` and kept available in `data/store.j
 | Email | Password | Notes |
 | --- | --- | --- |
 | `demo@nutritrack.local` | `demo1234` | Sample patient with weight / sugar / food / measures / steps |
-| `coach@nutritrack.local` | `coach1234` | Second sample user (add to `ADMIN_EMAILS` to try `/admin`) |
+| `coach@nutritrack.local` | `coach1234` | Sample coach — add to `ADMIN_EMAILS` so login lands on `/admin` (patient roster) instead of `/today` |
 
 Local data: `data/store.json` (gitignored). On **Vercel**, writes go to `/tmp` (ephemeral).
 
@@ -136,7 +136,7 @@ Do **not** commit real keys. The workflow fails clearly if secrets are missing (
 | --- | --- | --- |
 | `AUTH_SECRET` | Prod / local sessions | Signs local-mode session cookies |
 | `DATA_MODE` | No | `local`, `supabase`, or unset (auto) |
-| `ADMIN_EMAILS` | No | Emails allowed into `/admin` |
+| `ADMIN_EMAILS` | No | Emails treated as admin/doctor: login + `/` land on `/admin`; gate for `/admin` UI (align with `app_admins`) |
 | `NEXT_PUBLIC_SUPABASE_URL` | For Supabase | Project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | For Supabase | Anon / publishable key |
 | `SUPABASE_URL` / `SUPABASE_ANON_KEY` | Keep-alive CI | Same values as above; used by GitHub Actions / `npm run keepalive:supabase` (not committed) |
@@ -145,7 +145,7 @@ Do **not** commit real keys. The workflow fails clearly if secrets are missing (
 
 | Route | Purpose |
 | --- | --- |
-| `/login`, `/signup` | Auth (signup requires gender); local mode offers demo fill |
+| `/login`, `/signup` | Auth (signup requires gender); local mode offers demo fill; signed-in users redirect to `/admin` or `/today` by `ADMIN_EMAILS` |
 | `/onboarding` | Progress for gender, height, weight, food likes (measures optional) |
 | `/today` | Dashboard + quick actions (metrics / meal / weight) |
 | `/calendar` | Month grid → tap day → log weight, height, sugar, BMI |

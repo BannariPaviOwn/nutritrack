@@ -3,6 +3,7 @@
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { postAuthHomePath } from "@/lib/auth/admin-emails";
 import {
   clearSessionCookie,
   createSessionToken,
@@ -79,7 +80,7 @@ export async function signupAction(
     }
 
     // Main layout sends incomplete profiles to /onboarding.
-    redirect("/today");
+    redirect(postAuthHomePath(email));
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
@@ -131,7 +132,7 @@ export async function signupAction(
     name: displayName,
   });
   await setSessionCookie(token);
-  redirect("/today");
+  redirect(postAuthHomePath(email));
 }
 
 export async function loginAction(
@@ -165,7 +166,7 @@ export async function loginAction(
       }
       return { error: error.message };
     }
-    redirect("/today");
+    redirect(postAuthHomePath(email));
   }
 
   try {
@@ -194,7 +195,7 @@ export async function loginAction(
           : "Could not load local account data",
     };
   }
-  redirect("/today");
+  redirect(postAuthHomePath(email));
 }
 
 export async function logoutAction(): Promise<void> {

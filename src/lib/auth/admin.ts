@@ -1,19 +1,12 @@
+import {
+  getAdminEmails,
+  isAdminEmail,
+  postAuthHomePath,
+} from "@/lib/auth/admin-emails";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { redirect } from "next/navigation";
 
-/** Emails listed in ADMIN_EMAILS (comma-separated) may open /admin. */
-export function getAdminEmails(): string[] {
-  return (process.env.ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean);
-}
-
-export function isAdminEmail(email: string): boolean {
-  const normalized = email.trim().toLowerCase();
-  if (!normalized) return false;
-  return getAdminEmails().includes(normalized);
-}
+export { getAdminEmails, isAdminEmail, postAuthHomePath };
 
 export async function currentUserIsAdmin(): Promise<boolean> {
   const user = await getCurrentUser();
