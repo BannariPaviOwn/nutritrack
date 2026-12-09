@@ -115,86 +115,130 @@ export default async function AdminPatientDetailPage({
         }
       />
 
-      <Card className="space-y-2">
-        <p className="text-sm text-slate-600">
-          <span className="font-medium text-slate-800">Email:</span>{" "}
-          {profile.email}
-        </p>
-        <p className="text-sm text-slate-600">
-          <span className="font-medium text-slate-800">Phone:</span>{" "}
-          {profile.phone ?? "—"}
-        </p>
-        <p className="text-sm text-slate-600">
-          <span className="font-medium text-slate-800">Gender:</span>{" "}
-          <span className="capitalize">{profile.gender ?? "—"}</span>
-        </p>
-        <p className="text-sm text-slate-600">
-          <span className="font-medium text-slate-800">Height:</span>{" "}
-          {formatHeight(profile.height_cm, heightUnit)}
-        </p>
-        <p className="text-sm text-slate-600">
-          <span className="font-medium text-slate-800">Starting / target wt:</span>{" "}
-          {formatWeight(profile.starting_weight_kg, weightUnit)} /{" "}
-          {formatWeight(profile.target_weight_kg, weightUnit)}
-        </p>
-        <p className="text-sm text-slate-600">
-          <span className="font-medium text-slate-800">Latest BMI:</span>{" "}
-          {latest_bmi != null
-            ? `${latest_bmi} (${bmiCategory(latest_bmi)})`
-            : "—"}
-        </p>
-        <p className="text-sm text-slate-600">
-          <span className="font-medium text-slate-800">Calorie goal:</span>{" "}
-          {profile.daily_calorie_goal ?? "—"}
-        </p>
-        <p className="text-sm text-slate-600">
-          <span className="font-medium text-slate-800">Health concerns:</span>{" "}
-          {profile.health_concerns?.length
-            ? profile.health_concerns.map(labelForHealthConcern).join(", ")
-            : "—"}
-        </p>
-        <p className="text-sm text-slate-600">
-          <span className="font-medium text-slate-800">
-            Prior fracture / surgery:
-          </span>{" "}
-          {profile.prior_fracture_or_surgery == null
-            ? "—"
-            : profile.prior_fracture_or_surgery
-              ? "Yes"
-              : "No"}
-        </p>
-        {profile.prior_surgery_notes ? (
-          <p className="text-sm text-slate-600">
-            <span className="font-medium text-slate-800">Surgery notes:</span>{" "}
-            {profile.prior_surgery_notes}
-          </p>
-        ) : null}
-        {profile.intake_comments ? (
-          <p className="text-sm text-slate-600">
-            <span className="font-medium text-slate-800">Intake comments:</span>{" "}
-            {profile.intake_comments}
-          </p>
-        ) : null}
-        {(profile.food_likes || profile.food_dislikes) && (
-          <>
-            {profile.food_likes ? (
-              <p className="text-sm text-slate-600">
-                <span className="font-medium text-slate-800">Likes:</span>{" "}
-                {profile.food_likes}
-              </p>
-            ) : null}
-            {profile.food_dislikes ? (
-              <p className="text-sm text-slate-600">
-                <span className="font-medium text-slate-800">Dislikes:</span>{" "}
-                {profile.food_dislikes}
-              </p>
-            ) : null}
-          </>
-        )}
-        <p className="text-sm text-slate-600">
-          <span className="font-medium text-slate-800">Joined:</span>{" "}
-          {formatDisplayDate(profile.created_at.slice(0, 10))}
-        </p>
+      <Card>
+        <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2 xl:grid-cols-3">
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+              Email
+            </dt>
+            <dd className="break-all text-sm text-slate-800">{profile.email}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+              Phone
+            </dt>
+            <dd className="text-sm text-slate-800">{profile.phone ?? "—"}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+              Gender
+            </dt>
+            <dd className="capitalize text-sm text-slate-800">
+              {profile.gender ?? "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+              Height
+            </dt>
+            <dd className="text-sm text-slate-800">
+              {formatHeight(profile.height_cm, heightUnit)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+              Starting / target wt
+            </dt>
+            <dd className="text-sm text-slate-800">
+              {formatWeight(profile.starting_weight_kg, weightUnit)} /{" "}
+              {formatWeight(profile.target_weight_kg, weightUnit)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+              Latest BMI
+            </dt>
+            <dd className="text-sm text-slate-800">
+              {latest_bmi != null
+                ? `${latest_bmi} (${bmiCategory(latest_bmi)})`
+                : "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+              Calorie goal
+            </dt>
+            <dd className="text-sm text-slate-800">
+              {profile.daily_calorie_goal ?? "—"}
+            </dd>
+          </div>
+          <div className="sm:col-span-2 xl:col-span-2">
+            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+              Health concerns
+            </dt>
+            <dd className="text-sm text-slate-800">
+              {profile.health_concerns?.length
+                ? profile.health_concerns.map(labelForHealthConcern).join(", ")
+                : "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+              Prior fracture / surgery
+            </dt>
+            <dd className="text-sm text-slate-800">
+              {profile.prior_fracture_or_surgery == null
+                ? "—"
+                : profile.prior_fracture_or_surgery
+                  ? "Yes"
+                  : "No"}
+            </dd>
+          </div>
+          {profile.prior_surgery_notes ? (
+            <div className="sm:col-span-2 xl:col-span-3">
+              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                Surgery notes
+              </dt>
+              <dd className="text-sm text-slate-800">
+                {profile.prior_surgery_notes}
+              </dd>
+            </div>
+          ) : null}
+          {profile.intake_comments ? (
+            <div className="sm:col-span-2 xl:col-span-3">
+              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                Intake comments
+              </dt>
+              <dd className="text-sm text-slate-800">
+                {profile.intake_comments}
+              </dd>
+            </div>
+          ) : null}
+          {profile.food_likes ? (
+            <div className="sm:col-span-2 xl:col-span-1">
+              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                Likes
+              </dt>
+              <dd className="text-sm text-slate-800">{profile.food_likes}</dd>
+            </div>
+          ) : null}
+          {profile.food_dislikes ? (
+            <div className="sm:col-span-2 xl:col-span-1">
+              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                Dislikes
+              </dt>
+              <dd className="text-sm text-slate-800">{profile.food_dislikes}</dd>
+            </div>
+          ) : null}
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+              Joined
+            </dt>
+            <dd className="text-sm text-slate-800">
+              {formatDisplayDate(profile.created_at.slice(0, 10))}
+            </dd>
+          </div>
+        </dl>
       </Card>
 
       <section className="mt-6">
@@ -269,117 +313,128 @@ export default async function AdminPatientDetailPage({
         )}
       </section>
 
-      <section className="mt-6">
-        <h2 className="mb-3 text-lg font-semibold text-slate-900">
-          Recent weights
-        </h2>
-        {weights.length === 0 ? (
-          <EmptyState>No weight logs.</EmptyState>
-        ) : (
-          <ul className="space-y-2">
-            {weights.map((log) => (
-              <li key={log.id}>
-                <Card className="flex items-center justify-between !py-3">
-                  <span className="text-sm text-slate-600">
-                    {formatDisplayDate(log.logged_on)}
-                  </span>
-                  <span className="font-semibold text-slate-900">
-                    {formatWeight(log.weight_kg, weightUnit)}
-                  </span>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <div className="mt-6 grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
+        <section>
+          <h2 className="mb-3 text-lg font-semibold text-slate-900">
+            Recent weights
+          </h2>
+          {weights.length === 0 ? (
+            <EmptyState>No weight logs.</EmptyState>
+          ) : (
+            <ul className="space-y-2">
+              {weights.map((log) => (
+                <li key={log.id}>
+                  <Card className="flex items-center justify-between !py-3">
+                    <span className="text-sm text-slate-600">
+                      {formatDisplayDate(log.logged_on)}
+                    </span>
+                    <span className="font-semibold text-slate-900">
+                      {formatWeight(log.weight_kg, weightUnit)}
+                    </span>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-      <section className="mt-6">
-        <h2 className="mb-3 text-lg font-semibold text-slate-900">
-          Recent measures (in)
-        </h2>
-        {bodies.length === 0 ? (
-          <EmptyState>No body measures.</EmptyState>
-        ) : (
-          <ul className="space-y-2">
-            {bodies.map((log) => (
-              <li key={log.id}>
-                <Card className="!py-3">
-                  <p className="text-sm text-slate-500">
-                    {formatDisplayDate(log.logged_on)}
-                  </p>
-                  <p className="mt-1 text-sm font-medium text-slate-900">
-                    Waist {log.waist_in} · Hip {log.hip_in} · Thigh{" "}
-                    {log.thigh_in != null ? log.thigh_in : "—"}
-                  </p>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <section>
+          <h2 className="mb-3 text-lg font-semibold text-slate-900">
+            Recent measures (in)
+          </h2>
+          {bodies.length === 0 ? (
+            <EmptyState>No body measures.</EmptyState>
+          ) : (
+            <ul className="space-y-2">
+              {bodies.map((log) => (
+                <li key={log.id}>
+                  <Card className="!py-3">
+                    <p className="text-sm text-slate-500">
+                      {formatDisplayDate(log.logged_on)}
+                    </p>
+                    <p className="mt-1 text-sm font-medium text-slate-900">
+                      Waist {log.waist_in} · Hip {log.hip_in} · Thigh{" "}
+                      {log.thigh_in != null ? log.thigh_in : "—"}
+                    </p>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-      <section className="mt-6">
-        <h2 className="mb-3 text-lg font-semibold text-slate-900">Recent steps</h2>
-        {steps.length === 0 ? (
-          <EmptyState>No step logs.</EmptyState>
-        ) : (
-          <ul className="space-y-2">
-            {steps.map((log) => (
-              <li key={log.id}>
-                <Card className="flex items-center justify-between !py-3">
-                  <span className="text-sm text-slate-600">
-                    {formatDisplayDate(log.logged_on)}
-                  </span>
-                  <span className="font-semibold text-slate-900">
-                    {log.steps.toLocaleString()} steps
-                  </span>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <section>
+          <h2 className="mb-3 text-lg font-semibold text-slate-900">
+            Recent steps
+          </h2>
+          {steps.length === 0 ? (
+            <EmptyState>No step logs.</EmptyState>
+          ) : (
+            <ul className="space-y-2">
+              {steps.map((log) => (
+                <li key={log.id}>
+                  <Card className="flex items-center justify-between !py-3">
+                    <span className="text-sm text-slate-600">
+                      {formatDisplayDate(log.logged_on)}
+                    </span>
+                    <span className="font-semibold text-slate-900">
+                      {log.steps.toLocaleString()} steps
+                    </span>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-      <section className="mt-6">
-        <h2 className="mb-3 text-lg font-semibold text-slate-900">Recent food</h2>
-        <p className="mb-3 text-sm text-slate-600">
-          Shown meals calorie sum:{" "}
-          <span className="font-semibold text-slate-800">
-            {foodCalorieTotal || "—"}
-          </span>
-          {foodDaysWithCalories > 0
-            ? ` across ${foodDaysWithCalories} day${foodDaysWithCalories === 1 ? "" : "s"}`
-            : ""}
-        </p>
-        {foods.length === 0 ? (
-          <EmptyState>No food logs.</EmptyState>
-        ) : (
-          <ul className="space-y-2">
-            {foods.map((meal) => (
-              <li key={meal.id}>
-                <Card className="!py-3">
-                  <div className="flex items-start gap-3">
-                    <MealPhotoThumb src={meal.photo_url} alt={meal.food_name} />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs text-slate-500">
-                        {formatDisplayDate(meal.logged_on)} · {meal.meal_type}
-                      </p>
-                      <div className="mt-1 flex items-start justify-between gap-3">
-                        <p className="font-medium text-slate-900">
-                          {meal.food_name}
+        <section className="lg:col-span-2 xl:col-span-3">
+          <h2 className="mb-3 text-lg font-semibold text-slate-900">
+            Recent food
+          </h2>
+          <p className="mb-3 text-sm text-slate-600">
+            Shown meals calorie sum:{" "}
+            <span className="font-semibold text-slate-800">
+              {foodCalorieTotal || "—"}
+            </span>
+            {foodDaysWithCalories > 0
+              ? ` across ${foodDaysWithCalories} day${foodDaysWithCalories === 1 ? "" : "s"}`
+              : ""}
+          </p>
+          {foods.length === 0 ? (
+            <EmptyState>No food logs.</EmptyState>
+          ) : (
+            <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {foods.map((meal) => (
+                <li key={meal.id}>
+                  <Card className="!py-3">
+                    <div className="flex items-start gap-3">
+                      <MealPhotoThumb
+                        src={meal.photo_url}
+                        alt={meal.food_name}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs text-slate-500">
+                          {formatDisplayDate(meal.logged_on)} · {meal.meal_type}
                         </p>
-                        <p className="shrink-0 text-sm font-semibold text-slate-700">
-                          {meal.calories != null ? `${meal.calories} kcal` : "—"}
-                        </p>
+                        <div className="mt-1 flex items-start justify-between gap-3">
+                          <p className="font-medium text-slate-900">
+                            {meal.food_name}
+                          </p>
+                          <p className="shrink-0 text-sm font-semibold text-slate-700">
+                            {meal.calories != null
+                              ? `${meal.calories} kcal`
+                              : "—"}
+                          </p>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

@@ -35,11 +35,11 @@ export default async function AdminMealPlanListPage() {
           No charts yet. Create one or run the seed migration.
         </EmptyState>
       ) : (
-        <ul className="mt-4 space-y-3">
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {charts.map((chart) => (
             <li key={chart.id}>
-              <Link href={`/admin/meal-plan/${chart.id}`}>
-                <Card className="transition hover:border-teal-300">
+              <Link href={`/admin/meal-plan/${chart.id}`} className="block h-full">
+                <Card className="h-full transition hover:border-teal-300">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-semibold text-slate-900">

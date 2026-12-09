@@ -11,7 +11,7 @@ export default async function AdminRootLayout({
   return (
     <div className="min-h-dvh bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5 lg:px-6">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5 lg:px-6 xl:max-w-[90rem] xl:px-8">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">
               NutriTrack Admin
@@ -39,7 +39,9 @@ export default async function AdminRootLayout({
           </Link>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-5 lg:px-6">{children}</main>
+      <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-5 lg:px-6 xl:max-w-[90rem] xl:px-8">
+        {children}
+      </main>
     </div>
   );
 }

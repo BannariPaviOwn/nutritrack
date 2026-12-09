@@ -66,7 +66,7 @@ export function MealPlanView({
       )}
 
       {/* Phone / tablet: day cards (readable without horizontal scroll) */}
-      <ul className={`space-y-3 ${mode === "week" ? "xl:hidden" : ""}`}>
+      <ul className={`space-y-3 ${mode === "week" ? "lg:hidden" : ""}`}>
         {daysToShow.map((day) => {
           const row = dayRow(chart, day);
           const isToday = day === todayKey;
@@ -119,9 +119,9 @@ export function MealPlanView({
         })}
       </ul>
 
-      {/* Wide desktop: week table (needs room; shell is lg:max-w-4xl) */}
+      {/* Wide desktop: week table (needs room; shell is lg:max-w-6xl+) */}
       {mode === "week" ? (
-        <div className="hidden overflow-x-auto rounded-2xl border border-teal-900/8 bg-white shadow-sm xl:block">
+        <div className="hidden overflow-x-auto rounded-2xl border border-teal-900/8 bg-white shadow-sm lg:block">
           <table className="w-full min-w-[52rem] table-fixed text-left text-sm">
             <thead className="border-b border-slate-100 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>

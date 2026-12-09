@@ -16,7 +16,7 @@ export function BottomNav() {
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-teal-900/10 bg-white/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]">
-      <ul className="mx-auto flex w-full max-w-lg items-stretch justify-between px-1 md:max-w-2xl lg:max-w-4xl">
+      <ul className="mx-auto flex w-full max-w-lg items-stretch justify-between px-1 md:max-w-3xl lg:max-w-6xl lg:px-2 xl:max-w-7xl">
         {items.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (

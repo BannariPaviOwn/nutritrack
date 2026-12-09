@@ -77,7 +77,7 @@ export default async function OnboardingPage() {
   const showHealth = status.basicsComplete && !status.healthIntakeComplete;
 
   return (
-    <div>
+    <div className="mx-auto w-full max-w-2xl lg:mx-0">
       <PageHeader
         title="Quick setup"
         subtitle="A few details once — then log weight, sugar, and meals day by day."
