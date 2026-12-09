@@ -11,11 +11,13 @@ import {
   MEAL_PHOTO_PICK_MAX_BYTES,
 } from "@/lib/meal-photo-limits";
 import { Alert, Button, Input, Label, Select, Textarea } from "@/components/ui";
+import { todayISO } from "@/lib/dates";
 
 const initial: FoodActionState = {};
 
 export function FoodForm({ defaultDate }: { defaultDate: string }) {
   const [state, formAction, pending] = useActionState(addFoodAction, initial);
+  const maxDate = todayISO();
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [photoName, setPhotoName] = useState<string | null>(null);
@@ -113,7 +115,14 @@ export function FoodForm({ defaultDate }: { defaultDate: string }) {
     <form action={handleAction} className="space-y-4">
       <div>
         <Label htmlFor="logged_on">Date</Label>
-        <Input id="logged_on" name="logged_on" type="date" defaultValue={defaultDate} required />
+        <Input
+          id="logged_on"
+          name="logged_on"
+          type="date"
+          defaultValue={defaultDate}
+          max={maxDate}
+          required
+        />
       </div>
       <div>
         <Label htmlFor="meal_type">Meal</Label>
@@ -160,7 +169,7 @@ export function FoodForm({ defaultDate }: { defaultDate: string }) {
             type="file"
             accept="image/*"
             capture="environment"
-            className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-teal-700 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-teal-800"
+            className="block w-full max-w-full text-sm text-slate-600 file:mr-3 file:mb-1 file:rounded-lg file:border-0 file:bg-teal-700 file:px-3 file:py-2.5 file:text-sm file:font-semibold file:text-white hover:file:bg-teal-800"
             onChange={(e) => {
               void onPhotoChange(e.target.files?.[0] ?? null);
             }}

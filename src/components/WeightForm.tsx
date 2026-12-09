@@ -5,6 +5,7 @@ import { upsertWeightAction, type WeightActionState } from "@/lib/data/weight";
 import type { WeightUnit } from "@/lib/types";
 import { UnitToggle } from "@/components/UnitToggle";
 import { Alert, Button, Input, Label } from "@/components/ui";
+import { todayISO } from "@/lib/dates";
 import { normalizeWeightUnit } from "@/lib/units";
 
 const initial: WeightActionState = {};
@@ -23,12 +24,20 @@ export function WeightForm({
 }) {
   const [state, formAction, pending] = useActionState(upsertWeightAction, initial);
   const [unit, setUnit] = useState<WeightUnit>(normalizeWeightUnit(initialUnit));
+  const maxDate = todayISO();
 
   return (
     <form action={formAction} className="space-y-4">
       <div>
         <Label htmlFor="logged_on">Date</Label>
-        <Input id="logged_on" name="logged_on" type="date" defaultValue={defaultDate} required />
+        <Input
+          id="logged_on"
+          name="logged_on"
+          type="date"
+          defaultValue={defaultDate}
+          max={maxDate}
+          required
+        />
       </div>
 
       <UnitToggle

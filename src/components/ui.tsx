@@ -10,8 +10,8 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <header className="mb-6 flex items-start justify-between gap-3">
-      <div>
+    <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="min-w-0">
         <p className="text-sm font-semibold tracking-wide text-teal-700">NutriTrack</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
           {title}
@@ -20,7 +20,9 @@ export function PageHeader({
           <p className="mt-1 text-sm text-slate-600">{subtitle}</p>
         ) : null}
       </div>
-      {action}
+      {action ? (
+        <div className="shrink-0 self-start">{action}</div>
+      ) : null}
     </header>
   );
 }
@@ -86,7 +88,7 @@ export function Button({
   return (
     <button
       {...props}
-      className={`inline-flex min-h-12 items-center justify-center rounded-xl px-5 text-base font-semibold transition disabled:cursor-not-allowed ${styles} ${className}`}
+      className={`inline-flex min-h-12 touch-manipulation items-center justify-center rounded-xl px-5 text-base font-semibold transition disabled:cursor-not-allowed ${styles} ${className}`}
     />
   );
 }
@@ -107,9 +109,17 @@ export function Alert({
   );
 }
 
-export function EmptyState({ children }: { children: ReactNode }) {
+export function EmptyState({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50/80 px-4 py-8 text-center text-sm text-slate-500">
+    <p
+      className={`rounded-xl border border-dashed border-slate-200 bg-slate-50/80 px-4 py-8 text-center text-sm text-slate-500 ${className}`}
+    >
       {children}
     </p>
   );

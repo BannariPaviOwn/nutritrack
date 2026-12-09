@@ -1,0 +1,46 @@
+# Keep a Supabase Free-tier project from pausing after ~7 days of inactivity.
+# Schedule: every 3 days. Also runnable manually via Actions → Run workflow.
+#
+# Required GitHub repository secrets (Settings → Secrets and variables → Actions):
+#   SUPABASE_URL       — Project URL (https://xxxx.supabase.co)
+#   SUPABASE_ANON_KEY  — anon / public API key (Project Settings → API)
+#
+# Do not commit real keys. Prefer Supabase Pro for production (no auto-pause).
+
+name: Supabase keep-alive
+
+on:
+  schedule:
+    # Every 3 days at 12:00 UTC (well under the ~7-day Free pause window)
+    - cron: "0 12 */3 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: supabase-keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    name: Ping Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run keep-alive ping
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Missing SUPABASE_URL or SUPABASE_ANON_KEY repository secrets."
+            echo "Add them under Settings → Secrets and variables → Actions (see README)."
+            exit 1
+          fi
+          node scripts/supabase-keepalive.mjs

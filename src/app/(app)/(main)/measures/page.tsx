@@ -58,22 +58,36 @@ export default async function MeasuresPage() {
           <ul className="space-y-2">
             {logs.map((log) => (
               <li key={log.id}>
-                <Card className="flex items-start justify-between gap-2 !py-3">
-                  <div>
+                <Card className="flex flex-col gap-2 !py-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
                     <p className="text-sm text-slate-500">{formatDisplayDate(log.logged_on)}</p>
-                    <p className="mt-1 text-sm text-slate-700">
-                      Waist <span className="font-semibold text-slate-900">{log.waist_in}</span> in
-                      <span className="mx-1.5 text-slate-300">·</span>
-                      Hip <span className="font-semibold text-slate-900">{log.hip_in}</span> in
-                      <span className="mx-1.5 text-slate-300">·</span>
-                      Thigh{" "}
-                      <span className="font-semibold text-slate-900">
-                        {log.thigh_in != null ? `${log.thigh_in}` : "—"}
+                    <p className="mt-1 flex flex-wrap gap-x-1.5 gap-y-0.5 text-sm text-slate-700">
+                      <span>
+                        Waist{" "}
+                        <span className="font-semibold text-slate-900">{log.waist_in}</span> in
                       </span>
-                      {log.thigh_in != null ? " in" : ""}
+                      <span className="text-slate-300" aria-hidden>
+                        ·
+                      </span>
+                      <span>
+                        Hip{" "}
+                        <span className="font-semibold text-slate-900">{log.hip_in}</span> in
+                      </span>
+                      <span className="text-slate-300" aria-hidden>
+                        ·
+                      </span>
+                      <span>
+                        Thigh{" "}
+                        <span className="font-semibold text-slate-900">
+                          {log.thigh_in != null ? `${log.thigh_in}` : "—"}
+                        </span>
+                        {log.thigh_in != null ? " in" : ""}
+                      </span>
                     </p>
                   </div>
-                  <DeleteBodyButton id={log.id} />
+                  <div className="shrink-0 self-end sm:self-start">
+                    <DeleteBodyButton id={log.id} />
+                  </div>
                 </Card>
               </li>
             ))}

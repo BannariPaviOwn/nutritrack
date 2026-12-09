@@ -32,6 +32,8 @@ const profileSchema = z.object({
   starting_weight_kg: z.number().positive().max(500).nullable().optional(),
   target_weight_kg: z.number().positive().max(500).nullable().optional(),
   daily_calorie_goal: z.coerce.number().int().positive().max(10000).nullable().optional(),
+  food_likes: z.string().min(1).max(500).nullable().optional(),
+  food_dislikes: z.string().max(500).nullable().optional(),
 });
 
 function emptyToNull(value: FormDataEntryValue | null): string | null {
@@ -57,6 +59,9 @@ function withUnitDefaults(profile: Profile): Profile {
     height_unit: normalizeHeightUnit(profile.height_unit),
     weight_unit: normalizeWeightUnit(profile.weight_unit),
     gender: normalizeGender(profile.gender),
+    meal_tip_chart_id: profile.meal_tip_chart_id ?? null,
+    food_likes: profile.food_likes ?? null,
+    food_dislikes: profile.food_dislikes ?? null,
   };
 }
 
@@ -153,6 +158,18 @@ export async function updateProfileAction(
   const startingKg = resolveWeightKg(weightUnit, formData, "starting_weight");
   const targetKg = resolveWeightKg(weightUnit, formData, "target_weight");
   const calRaw = emptyToNull(formData.get("daily_calorie_goal"));
+  const foodLikes = emptyToNull(formData.get("food_likes"));
+  const foodDislikes = emptyToNull(formData.get("food_dislikes"));
+  const requireFoodLikes = String(formData.get("require_food_likes") ?? "") === "1";
+  const requireStartingWeight =
+    String(formData.get("require_starting_weight") ?? "") === "1";
+
+  if (requireFoodLikes && !foodLikes) {
+    return { error: "Tell us foods you like or prefer" };
+  }
+  if (requireStartingWeight && startingKg == null) {
+    return { error: "Enter your current / starting weight" };
+  }
 
   const parsed = profileSchema.safeParse({
     name: String(formData.get("name") ?? "").trim(),
@@ -163,6 +180,8 @@ export async function updateProfileAction(
     starting_weight_kg: startingKg,
     target_weight_kg: targetKg,
     daily_calorie_goal: calRaw,
+    food_likes: foodLikes,
+    food_dislikes: foodDislikes,
   });
 
   if (!parsed.success) {
@@ -178,6 +197,8 @@ export async function updateProfileAction(
     target_weight_kg: parsed.data.target_weight_kg ?? null,
     weight_unit: parsed.data.weight_unit,
     daily_calorie_goal: parsed.data.daily_calorie_goal ?? null,
+    food_likes: parsed.data.food_likes ?? null,
+    food_dislikes: parsed.data.food_dislikes ?? null,
     updated_at: new Date().toISOString(),
   };
 
@@ -210,6 +231,7 @@ export async function updateProfileAction(
   revalidatePath("/onboarding");
   revalidatePath("/weight");
   revalidatePath("/history");
+  revalidatePath("/calendar");
 
   const next = String(formData.get("next") ?? "").trim();
   if (next) {

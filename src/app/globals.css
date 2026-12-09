@@ -16,6 +16,10 @@
   --font-display: var(--font-display);
 }
 
+html {
+  overflow-x: clip;
+}
+
 body {
   background:
     radial-gradient(1200px 600px at 10% -10%, #c8ebe1 0%, transparent 55%),
@@ -23,6 +27,7 @@ body {
     linear-gradient(180deg, #f4faf7 0%, #e8f3ee 100%);
   color: var(--foreground);
   min-height: 100dvh;
+  overflow-x: clip;
 }
 
 input,

@@ -14,6 +14,20 @@ export function toISODate(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+/** True when `isoDate` is after the app's local "today" (YYYY-MM-DD compare). */
+export function isFutureDate(isoDate: string): boolean {
+  return isoDate > todayISO();
+}
+
+export const FUTURE_LOG_DATE_MESSAGE =
+  "You can only log today or past dates — future dates aren't allowed.";
+
+/** Clamp a selected calendar day so logging never targets a future date. */
+export function clampToLoggableDate(isoDate: string): string {
+  const today = todayISO();
+  return isoDate > today ? today : isoDate;
+}
+
 export function formatDisplayDate(isoDate: string): string {
   const date = parseISODate(isoDate);
   return date.toLocaleDateString(undefined, {
@@ -86,6 +100,36 @@ export function formatMonthLabel(isoDate: string): string {
     month: "long",
     year: "numeric",
   });
+}
+
+/** Shift a YYYY-MM-DD (or YYYY-MM) anchor by `delta` calendar months. */
+export function shiftMonth(isoDate: string, delta: number): string {
+  const [y, m] = isoDate.split("-").map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return toISODate(d);
+}
+
+/**
+ * Month grid cells Mon–Sun, including leading/trailing days from adjacent months.
+ * `inMonth` is false for padding cells.
+ */
+export function listMonthGrid(isoDate: string): { date: string; inMonth: boolean }[] {
+  const monthStart = startOfMonth(isoDate);
+  const monthEnd = endOfMonth(isoDate);
+  const gridStart = startOfWeek(monthStart);
+  const start = parseISODate(gridStart);
+  const end = parseISODate(endOfWeek(monthEnd));
+  const cells: { date: string; inMonth: boolean }[] = [];
+  const cursor = new Date(start);
+  while (cursor <= end) {
+    const date = toISODate(cursor);
+    cells.push({
+      date,
+      inMonth: date >= monthStart && date <= monthEnd,
+    });
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return cells;
 }
 
 export function isDateInRange(isoDate: string, start: string, end: string): boolean {

@@ -29,7 +29,7 @@ export function RangeToggle({
             href={href}
             role="tab"
             aria-selected={active}
-            className={`flex-1 rounded-lg px-3 py-2.5 text-center text-sm font-semibold transition ${
+            className={`flex-1 touch-manipulation rounded-lg px-3 py-2.5 text-center text-sm font-semibold transition ${
               active
                 ? "bg-teal-700 text-white shadow-sm"
                 : "text-slate-600 hover:bg-teal-50 hover:text-teal-900"

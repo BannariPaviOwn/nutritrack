@@ -6,8 +6,46 @@ import { getBodyForDate } from "@/lib/data/body";
 import { getOnboardingStatus } from "@/lib/data/onboarding";
 import { getProfile } from "@/lib/data/profiles";
 import { todayISO } from "@/lib/dates";
-import { formatHeight, normalizeHeightUnit } from "@/lib/units";
 import { redirect } from "next/navigation";
+
+function ProgressSteps({
+  items,
+}: {
+  items: { label: string; done: boolean }[];
+}) {
+  const doneCount = items.filter((i) => i.done).length;
+  const total = items.length;
+  return (
+    <div className="mb-5">
+      <div className="mb-2 flex items-center justify-between text-xs font-medium text-slate-600">
+        <span>Setup progress</span>
+        <span>
+          {doneCount}/{total} done
+        </span>
+      </div>
+      <div className="mb-3 h-2 overflow-hidden rounded-full bg-slate-200">
+        <div
+          className="h-full rounded-full bg-teal-700 transition-[width]"
+          style={{ width: `${Math.round((doneCount / total) * 100)}%` }}
+        />
+      </div>
+      <ol className="flex flex-wrap gap-1.5">
+        {items.map((item) => (
+          <li
+            key={item.label}
+            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+              item.done
+                ? "bg-teal-700 text-white"
+                : "bg-slate-100 text-slate-500"
+            }`}
+          >
+            {item.label}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
 
 export default async function OnboardingPage() {
   const user = await getCurrentUser();
@@ -30,56 +68,46 @@ export default async function OnboardingPage() {
     );
   }
 
-  const needsBasics = !status.hasGender || !status.hasHeight;
-
   return (
     <div>
       <PageHeader
-        title="Set up your body basics"
-        subtitle="Add gender, height, and waist / hip / thigh once — then you can use the rest of NutriTrack."
+        title="Quick setup"
+        subtitle="A few details once — then log weight, sugar, and meals day by day."
+      />
+
+      <ProgressSteps
+        items={[
+          { label: "Gender", done: status.hasGender },
+          { label: "Height", done: status.hasHeight },
+          { label: "Weight", done: status.hasWeight },
+          { label: "Food likes", done: status.hasFoodLikes },
+        ]}
       />
 
       <Alert>
-        Add your waist, hip, and thigh to continue
-        {needsBasics ? " (gender and height are required too)" : ""}.
+        Required: gender, height, current weight, and foods you like. Body
+        measures below are optional — you can skip them.
       </Alert>
 
-      {needsBasics ? (
-        <Card className="mt-4">
-          <h2 className="mb-3 text-base font-semibold text-slate-900">
-            About you
-          </h2>
-          <OnboardingBasicsForm
-            profile={profile}
-            requireGender={!status.hasGender}
-            requireHeight={!status.hasHeight}
-          />
-        </Card>
-      ) : (
-        <Card className="mt-4 space-y-1">
-          <p className="text-sm text-slate-600">
-            Gender:{" "}
-            <span className="font-semibold capitalize text-slate-900">
-              {profile.gender}
-            </span>
-          </p>
-          <p className="text-sm text-slate-600">
-            Height:{" "}
-            <span className="font-semibold text-slate-900">
-              {formatHeight(
-                profile.height_cm,
-                normalizeHeightUnit(profile.height_unit),
-              )}
-            </span>
-          </p>
-        </Card>
-      )}
+      <Card className="mt-4">
+        <OnboardingBasicsForm
+          profile={profile}
+          requireGender={!status.hasGender}
+          requireHeight={!status.hasHeight}
+          requireWeight={!status.hasWeight}
+          requireFoodLikes={!status.hasFoodLikes}
+        />
+      </Card>
 
       {!status.hasCompleteMeasures ? (
         <Card className="mt-4">
-          <h2 className="mb-3 text-base font-semibold text-slate-900">
-            First measurements (inches)
+          <h2 className="mb-1 text-base font-semibold text-slate-900">
+            Body measures (optional)
           </h2>
+          <p className="mb-3 text-sm text-slate-600">
+            Waist / hip / thigh in inches. Skip for now if you want — available
+            later under Measures.
+          </p>
           <MeasuresForm
             defaultDate={todayISO()}
             next="/onboarding"
@@ -90,13 +118,7 @@ export default async function OnboardingPage() {
             }}
           />
         </Card>
-      ) : (
-        <Card className="mt-4">
-          <p className="text-sm text-slate-600">
-            Waist, hip, and thigh are saved. Finish the basics above if still needed.
-          </p>
-        </Card>
-      )}
+      ) : null}
     </div>
   );
 }

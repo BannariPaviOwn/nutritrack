@@ -28,20 +28,24 @@ export default async function FoodPage() {
           <ul className="space-y-2">
             {meals.map((meal) => (
               <li key={meal.id}>
-                <Card className="flex items-start justify-between gap-2 !py-3">
+                <Card className="flex flex-col gap-2 !py-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex min-w-0 items-start gap-3">
                     <MealPhotoThumb src={meal.photo_url} alt={meal.food_name} />
                     <div className="min-w-0">
                       <p className="text-xs text-slate-500">
                         {formatDisplayDate(meal.logged_on)} · {meal.meal_type}
                       </p>
-                      <p className="font-medium text-slate-900">{meal.food_name}</p>
+                      <p className="break-words font-medium text-slate-900">
+                        {meal.food_name}
+                      </p>
                       <p className="text-sm text-slate-600">
                         {meal.calories != null ? `${meal.calories} kcal` : "Calories not set"}
                       </p>
                     </div>
                   </div>
-                  <DeleteFoodButton id={meal.id} />
+                  <div className="shrink-0 self-end sm:self-start">
+                    <DeleteFoodButton id={meal.id} />
+                  </div>
                 </Card>
               </li>
             ))}
