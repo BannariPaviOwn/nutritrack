@@ -1,16 +1,20 @@
 import Link from "next/link";
 import { MealPlanEditor } from "@/components/MealPlanEditor";
 import { PageHeader } from "@/components/ui";
+import { listMealMenuItems } from "@/lib/data/meal-menu";
 import { getNewChartDraft } from "@/lib/data/meal-plan";
 
 export default async function AdminMealPlanNewPage() {
-  const draft = await getNewChartDraft();
+  const [draft, menuItems] = await Promise.all([
+    getNewChartDraft(),
+    listMealMenuItems(),
+  ]);
 
   return (
     <div>
       <PageHeader
         title="New meal tip chart"
-        subtitle="Starts from the handwritten weekly template — edit freely."
+        subtitle="Starts from the handwritten weekly template — drag from the menu or edit freely."
         action={
           <Link
             href="/admin/meal-plan"
@@ -20,7 +24,7 @@ export default async function AdminMealPlanNewPage() {
           </Link>
         }
       />
-      <MealPlanEditor chart={draft} mode="create" />
+      <MealPlanEditor chart={draft} mode="create" menuItems={menuItems} />
     </div>
   );
 }

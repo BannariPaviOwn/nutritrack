@@ -6,8 +6,10 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { currentUserIsAdmin, requireAdmin } from "@/lib/auth/admin";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { todayISO } from "@/lib/dates";
 import { readStore, StoreWriteError, updateStore } from "@/lib/local/db";
 import { WEEKDAY_KEYS, type WeekdayKey } from "@/lib/meal-plan/constants";
+import { computeAssignmentEndDate } from "@/lib/meal-plan/duration";
 import {
   buildDefaultMealTipChart,
   buildDefaultMealTipDays,
@@ -15,6 +17,7 @@ import {
 import { isSupabaseConfigured } from "@/lib/mode";
 import { createClient } from "@/lib/supabase/server";
 import type {
+  MealPlanAssignment,
   MealTipChart,
   MealTipChartWithDays,
   MealTipDay,
@@ -102,8 +105,28 @@ async function getChartLocal(chartId: string): Promise<MealTipChartWithDays | nu
   return withDays(chart, store.meal_tip_days);
 }
 
+async function getActiveAssignmentLocal(
+  userId: string,
+): Promise<MealPlanAssignment | null> {
+  const store = await readStore();
+  return (
+    store.meal_plan_assignments.find(
+      (a) => a.user_id === userId && a.is_active,
+    ) ?? null
+  );
+}
+
 async function resolvePatientChartIdLocal(userId: string): Promise<string | null> {
   const store = await readStore();
+  const active = store.meal_plan_assignments.find(
+    (a) => a.user_id === userId && a.is_active,
+  );
+  if (active) {
+    const fromAssignment = store.meal_tip_charts.find(
+      (c) => c.id === active.chart_id,
+    );
+    if (fromAssignment) return fromAssignment.id;
+  }
   const profile = store.profiles.find((p) => p.id === userId);
   if (profile?.meal_tip_chart_id) {
     const assigned = store.meal_tip_charts.find(
@@ -113,6 +136,13 @@ async function resolvePatientChartIdLocal(userId: string): Promise<string | null
   }
   const fallback = store.meal_tip_charts.find((c) => c.is_default);
   return fallback?.id ?? store.meal_tip_charts[0]?.id ?? null;
+}
+
+function adminRlsHint(message: string, code?: string): string {
+  if (message.includes("is_app_admin") || code === "42501") {
+    return "Admin write blocked by Supabase RLS. Insert your email into public.app_admins (see migrations 002–005).";
+  }
+  return message;
 }
 
 export async function listMealTipCharts(): Promise<MealTipChart[]> {
@@ -160,19 +190,60 @@ export async function getMealTipChart(
   return getChartLocal(chartId);
 }
 
+/** Active assignment for a patient (own row or admin viewing). */
+export async function getActiveMealPlanAssignment(
+  userId: string,
+): Promise<MealPlanAssignment | null> {
+  const user = await getCurrentUser();
+  if (!user) return null;
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("meal_plan_assignments")
+      .select("*")
+      .eq("user_id", userId)
+      .eq("is_active", true)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return (data as MealPlanAssignment | null) ?? null;
+  }
+
+  return getActiveAssignmentLocal(userId);
+}
+
 async function resolvePatientChartIdSupabase(
   userId: string,
 ): Promise<string | null> {
   const supabase = await createClient();
-  const { data: profile, error: profileError } = await supabase
+
+  const { data: assignment } = await supabase
+    .from("meal_plan_assignments")
+    .select("chart_id")
+    .eq("user_id", userId)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  let chartId =
+    (assignment as { chart_id?: string } | null)?.chart_id ?? null;
+
+  if (chartId) {
+    const { data: assigned } = await supabase
+      .from("meal_tip_charts")
+      .select("id")
+      .eq("id", chartId)
+      .maybeSingle();
+    if (assigned?.id) return assigned.id;
+  }
+
+  const { data: profile } = await supabase
     .from("profiles")
     .select("meal_tip_chart_id")
     .eq("id", userId)
     .maybeSingle();
-  if (profileError) throw new Error(profileError.message);
 
-  let chartId = (profile as { meal_tip_chart_id?: string | null } | null)
-    ?.meal_tip_chart_id;
+  chartId = (profile as { meal_tip_chart_id?: string | null } | null)
+    ?.meal_tip_chart_id ?? null;
 
   if (chartId) {
     const { data: assigned } = await supabase
@@ -200,10 +271,10 @@ async function resolvePatientChartIdSupabase(
       .maybeSingle();
     chartId = anyChart?.id ?? null;
   }
-  return chartId ?? null;
+  return chartId;
 }
 
-/** Chart assigned to a specific patient, or the default template. */
+/** Chart for a patient (self or admin). Honors active assignment → profile → default. */
 export async function getMealTipChartForUser(
   userId: string,
 ): Promise<MealTipChartWithDays | null> {
@@ -512,6 +583,9 @@ export async function deleteMealTipChartAction(
         for (const p of store.profiles) {
           if (p.meal_tip_chart_id === chartId) p.meal_tip_chart_id = null;
         }
+        store.meal_plan_assignments = store.meal_plan_assignments.filter(
+          (a) => a.chart_id !== chartId,
+        );
       });
     }
   } catch (error) {
@@ -526,56 +600,135 @@ export async function deleteMealTipChartAction(
   return { success: "Chart deleted" };
 }
 
-/** Assign a chart to a patient (profiles.meal_tip_chart_id; null → default). */
+const assignSchema = z.object({
+  user_id: z.string().uuid(),
+  chart_id: z.string().uuid().nullable(),
+  start_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Start date must be YYYY-MM-DD"),
+  duration_value: z.coerce.number().int().positive().max(999),
+  duration_unit: z.enum(["day", "month", "year"]),
+});
+
+/**
+ * Assign a chart to a patient with a follow window (start + duration → end_date).
+ * Ends any previous active assignment. Empty chart_id clears the assignment
+ * (patient falls back to the default chart).
+ */
 export async function assignMealTipChartAction(
   _prev: MealPlanActionState,
   formData: FormData,
 ): Promise<MealPlanActionState> {
   await requireAdmin();
-  const userId = String(formData.get("user_id") ?? "").trim();
   const chartIdRaw = String(formData.get("chart_id") ?? "").trim();
-  const chartId = chartIdRaw === "" ? null : chartIdRaw;
-  if (!userId) return { error: "Missing patient" };
+  const clearAssignment = chartIdRaw === "";
+
+  const parsed = assignSchema.safeParse({
+    user_id: String(formData.get("user_id") ?? "").trim(),
+    chart_id: clearAssignment ? null : chartIdRaw,
+    start_date:
+      String(formData.get("start_date") ?? "").trim() || todayISO(),
+    duration_value: String(formData.get("duration_value") ?? "1").trim() || "1",
+    duration_unit:
+      String(formData.get("duration_unit") ?? "month").trim() || "month",
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid assignment" };
+  }
+
+  const { user_id: userId, chart_id: chartId } = parsed.data;
+  const admin = await getCurrentUser();
+  const now = new Date().toISOString();
 
   try {
+    if (clearAssignment) {
+      if (isSupabaseConfigured()) {
+        const supabase = await createClient();
+        const { error } = await supabase
+          .from("meal_plan_assignments")
+          .update({ is_active: false })
+          .eq("user_id", userId)
+          .eq("is_active", true);
+        if (error) return { error: adminRlsHint(error.message, error.code) };
+      } else {
+        await updateStore((store) => {
+          const profile = store.profiles.find((p) => p.id === userId);
+          if (!profile) throw new Error("Patient not found");
+          for (const a of store.meal_plan_assignments) {
+            if (a.user_id === userId && a.is_active) a.is_active = false;
+          }
+          profile.meal_tip_chart_id = null;
+          profile.updated_at = now;
+        });
+      }
+
+      revalidatePath("/meal-plan");
+      revalidatePath(`/admin/${userId}`);
+      revalidatePath("/admin/meal-plan");
+      return { success: "Assignment cleared — patient will see the default chart" };
+    }
+
+    const startDate = parsed.data.start_date;
+    const durationValue = parsed.data.duration_value;
+    const durationUnit = parsed.data.duration_unit;
+    const endDate = computeAssignmentEndDate(
+      startDate,
+      durationValue,
+      durationUnit,
+    );
+    const assignmentId = randomUUID();
+
     if (isSupabaseConfigured()) {
       const supabase = await createClient();
-      if (chartId) {
-        const { data: chart, error: chartError } = await supabase
-          .from("meal_tip_charts")
-          .select("id")
-          .eq("id", chartId)
-          .maybeSingle();
-        if (chartError) return { error: chartError.message };
-        if (!chart) return { error: "Chart not found" };
-      }
 
-      const now = new Date().toISOString();
-      const { data, error } = await supabase
-        .from("profiles")
-        .update({ meal_tip_chart_id: chartId, updated_at: now })
-        .eq("id", userId)
-        .select("id")
-        .maybeSingle();
-
-      if (error) {
+      const { error: deactivateError } = await supabase
+        .from("meal_plan_assignments")
+        .update({ is_active: false })
+        .eq("user_id", userId)
+        .eq("is_active", true);
+      if (deactivateError) {
         return {
-          error:
-            error.code === "42501"
-              ? "Admin assign blocked by RLS. Insert your email into public.app_admins and apply migration 003."
-              : error.message,
+          error: adminRlsHint(deactivateError.message, deactivateError.code),
         };
       }
-      if (!data) return { error: "Patient not found" };
+
+      const { error } = await supabase.from("meal_plan_assignments").insert({
+        id: assignmentId,
+        user_id: userId,
+        chart_id: chartId,
+        start_date: startDate,
+        duration_value: durationValue,
+        duration_unit: durationUnit,
+        end_date: endDate,
+        assigned_by: admin?.id ?? null,
+        assigned_at: now,
+        is_active: true,
+      });
+      if (error) return { error: adminRlsHint(error.message, error.code) };
     } else {
       await updateStore((store) => {
         const profile = store.profiles.find((p) => p.id === userId);
         if (!profile) throw new Error("Patient not found");
-        if (chartId && !store.meal_tip_charts.some((c) => c.id === chartId)) {
+        if (!store.meal_tip_charts.some((c) => c.id === chartId)) {
           throw new Error("Chart not found");
         }
+        for (const a of store.meal_plan_assignments) {
+          if (a.user_id === userId && a.is_active) a.is_active = false;
+        }
+        store.meal_plan_assignments.push({
+          id: assignmentId,
+          user_id: userId,
+          chart_id: chartId!,
+          start_date: startDate,
+          duration_value: durationValue,
+          duration_unit: durationUnit,
+          end_date: endDate,
+          assigned_by: admin?.id ?? null,
+          assigned_at: now,
+          is_active: true,
+        });
         profile.meal_tip_chart_id = chartId;
-        profile.updated_at = new Date().toISOString();
+        profile.updated_at = now;
       });
     }
   } catch (error) {
@@ -586,10 +739,9 @@ export async function assignMealTipChartAction(
   }
 
   revalidatePath("/meal-plan");
-  revalidatePath("/admin");
   revalidatePath(`/admin/${userId}`);
   revalidatePath("/admin/meal-plan");
-  return { success: "Meal tip chart assigned" };
+  return { success: "Meal plan assigned with follow period" };
 }
 
 /** Blank chart draft for the admin "new" form (seed notes prefilled). */

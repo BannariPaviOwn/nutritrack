@@ -5,6 +5,10 @@ import type {
   FoodLog,
   Gender,
   LocalStore,
+  MealMenuCategory,
+  MealMenuItem,
+  MealPlanAssignment,
+  MealPlanDurationUnit,
   MealTipChart,
   MealTipDay,
   MealType,
@@ -16,10 +20,14 @@ import {
   buildDefaultMealTipChart,
   buildDefaultMealTipDays,
 } from "@/lib/meal-plan/seed";
+import { buildDefaultMealMenuItems } from "@/lib/meal-plan/menu-seed";
+import { MEAL_MENU_CATEGORIES } from "@/lib/meal-plan/menu-constants";
 import { WEEKDAY_KEYS } from "@/lib/meal-plan/constants";
 import { normalizeHeightUnit, normalizeWeightUnit } from "@/lib/units";
 
 const mealTypes = new Set<MealType>(["breakfast", "lunch", "dinner", "snack"]);
+const menuCategories = new Set<string>(MEAL_MENU_CATEGORIES);
+const durationUnits = new Set<string>(["day", "month", "year"]);
 
 const PROJECT_STORE_PATH = path.join(process.cwd(), "data", "store.json");
 const TEMPLATE_PATH = path.join(
@@ -51,6 +59,8 @@ const emptyStore = (): LocalStore => ({
   daily_metrics: [],
   meal_tip_charts: [buildDefaultMealTipChart()],
   meal_tip_days: buildDefaultMealTipDays(),
+  meal_menu_items: buildDefaultMealMenuItems(),
+  meal_plan_assignments: [],
 });
 
 const weekdaySet = new Set<string>(WEEKDAY_KEYS);
@@ -92,6 +102,50 @@ function normalizeMealTipDay(
     drink_tip: raw.drink_tip ?? "",
     created_at: raw.created_at ?? new Date().toISOString(),
     updated_at: raw.updated_at ?? new Date().toISOString(),
+  };
+}
+
+function normalizeMealMenuItem(
+  raw: Partial<MealMenuItem> & { id: string },
+): MealMenuItem {
+  const category = raw.category;
+  return {
+    id: raw.id,
+    label: raw.label?.trim() || "Untitled item",
+    category:
+      category && menuCategories.has(category)
+        ? (category as MealMenuCategory)
+        : "any",
+    sort_order:
+      typeof raw.sort_order === "number" && Number.isFinite(raw.sort_order)
+        ? raw.sort_order
+        : 0,
+    created_at: raw.created_at ?? new Date().toISOString(),
+    updated_at: raw.updated_at ?? new Date().toISOString(),
+  };
+}
+
+function normalizeMealPlanAssignment(
+  raw: Partial<MealPlanAssignment> & { id: string },
+): MealPlanAssignment {
+  const unit = raw.duration_unit;
+  return {
+    id: raw.id,
+    user_id: raw.user_id ?? "",
+    chart_id: raw.chart_id ?? "",
+    start_date: raw.start_date ?? "",
+    duration_value:
+      typeof raw.duration_value === "number" &&
+      Number.isFinite(raw.duration_value) &&
+      raw.duration_value > 0
+        ? Math.floor(raw.duration_value)
+        : 1,
+    duration_unit:
+      unit && durationUnits.has(unit) ? (unit as MealPlanDurationUnit) : "day",
+    end_date: raw.end_date ?? raw.start_date ?? "",
+    assigned_by: raw.assigned_by ?? null,
+    assigned_at: raw.assigned_at ?? new Date().toISOString(),
+    is_active: Boolean(raw.is_active),
   };
 }
 
@@ -153,12 +207,21 @@ function normalizeDailyMetric(
 }
 
 function ensureDefaultMealTips(store: LocalStore): LocalStore {
-  if (store.meal_tip_charts.length > 0) return store;
-  return {
-    ...store,
-    meal_tip_charts: [buildDefaultMealTipChart()],
-    meal_tip_days: buildDefaultMealTipDays(),
-  };
+  let next = store;
+  if (next.meal_tip_charts.length === 0) {
+    next = {
+      ...next,
+      meal_tip_charts: [buildDefaultMealTipChart()],
+      meal_tip_days: buildDefaultMealTipDays(),
+    };
+  }
+  if (next.meal_menu_items.length === 0) {
+    next = {
+      ...next,
+      meal_menu_items: buildDefaultMealMenuItems(),
+    };
+  }
+  return next;
 }
 
 function normalizeStore(parsed: Partial<LocalStore>): LocalStore {
@@ -177,6 +240,12 @@ function normalizeStore(parsed: Partial<LocalStore>): LocalStore {
     ),
     meal_tip_days: (parsed.meal_tip_days ?? []).map((d) =>
       normalizeMealTipDay(d),
+    ),
+    meal_menu_items: (parsed.meal_menu_items ?? []).map((m) =>
+      normalizeMealMenuItem(m),
+    ),
+    meal_plan_assignments: (parsed.meal_plan_assignments ?? []).map((a) =>
+      normalizeMealPlanAssignment(a),
     ),
   };
   return ensureDefaultMealTips(store);
@@ -245,6 +314,8 @@ function mergeBundledDemoAccounts(
     daily_metrics: [...store.daily_metrics],
     meal_tip_charts: [...store.meal_tip_charts],
     meal_tip_days: [...store.meal_tip_days],
+    meal_menu_items: [...store.meal_menu_items],
+    meal_plan_assignments: [...store.meal_plan_assignments],
   };
 
   // Seed default meal tip chart if the live store is missing it.
@@ -257,6 +328,12 @@ function mergeBundledDemoAccounts(
   for (const day of template.meal_tip_days) {
     if (!next.meal_tip_days.some((d) => d.id === day.id)) {
       next.meal_tip_days.push(day);
+      changed = true;
+    }
+  }
+  for (const item of template.meal_menu_items) {
+    if (!next.meal_menu_items.some((m) => m.id === item.id)) {
+      next.meal_menu_items.push(item);
       changed = true;
     }
   }

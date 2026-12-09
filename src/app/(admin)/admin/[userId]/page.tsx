@@ -10,6 +10,7 @@ import {
   getPatientDetail,
 } from "@/lib/data/admin-reports";
 import {
+  getActiveMealPlanAssignment,
   getMealTipChartForUser,
   listMealTipCharts,
 } from "@/lib/data/meal-plan";
@@ -70,9 +71,10 @@ export default async function AdminPatientDetailPage({
 
   if (!detail) notFound();
 
-  const [charts, assignedChart] = await Promise.all([
+  const [charts, assignedChart, activeAssignment] = await Promise.all([
     listMealTipCharts(),
     getMealTipChartForUser(userId),
+    getActiveMealPlanAssignment(userId),
   ]);
 
   const {
@@ -90,9 +92,12 @@ export default async function AdminPatientDetailPage({
   const weightUnit = normalizeWeightUnit(profile.weight_unit);
   const assignedTitle =
     meal_tip_chart_title ??
-    (profile.meal_tip_chart_id
-      ? "Assigned chart"
-      : (assignedChart?.title ?? "Default chart"));
+    (activeAssignment
+      ? (charts.find((c) => c.id === activeAssignment.chart_id)?.title ??
+        "Assigned chart")
+      : profile.meal_tip_chart_id
+        ? "Assigned chart"
+        : (assignedChart?.title ?? "Default chart"));
 
   return (
     <div>
@@ -168,13 +173,15 @@ export default async function AdminPatientDetailPage({
             <p className="text-sm text-slate-600">
               Active plan:{" "}
               <span className="font-medium text-slate-800">{assignedTitle}</span>
-              {!profile.meal_tip_chart_id ? " (default)" : null}
+              {!activeAssignment && !profile.meal_tip_chart_id
+                ? " (default)"
+                : null}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {profile.meal_tip_chart_id ? (
+            {(activeAssignment?.chart_id ?? profile.meal_tip_chart_id) ? (
               <Link
-                href={`/admin/meal-plan/${profile.meal_tip_chart_id}`}
+                href={`/admin/meal-plan/${activeAssignment?.chart_id ?? profile.meal_tip_chart_id}`}
                 className="inline-flex min-h-10 items-center rounded-xl bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900"
               >
                 Edit this chart
@@ -191,16 +198,19 @@ export default async function AdminPatientDetailPage({
 
         <Card className="mb-4">
           <p className="mb-2 text-sm font-semibold text-slate-900">
-            Assign a different chart
+            Assign a chart with follow period
           </p>
           <p className="mb-3 text-xs text-slate-500">
-            Each patient can have their own meal tip chart. Leave as Default to
-            use the clinic-wide default template.
+            Each patient can have their own meal tip chart with a start date and
+            duration. Clear the chart to fall back to the clinic default.
           </p>
           <AssignMealPlanForm
             userId={profile.id}
             charts={charts}
-            currentChartId={profile.meal_tip_chart_id}
+            currentChartId={
+              activeAssignment?.chart_id ?? profile.meal_tip_chart_id
+            }
+            activeAssignment={activeAssignment}
           />
         </Card>
 

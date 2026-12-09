@@ -290,5 +290,296 @@
       "created_at": "2026-11-01T10:00:00.000Z",
       "updated_at": "2026-11-01T10:00:00.000Z"
     }
-  ]
+  ],
+  "meal_menu_items": [
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01",
+      "label": "Greengram dosa + Groundnut Chutney",
+      "category": "breakfast",
+      "sort_order": 10,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb02",
+      "label": "Channa salad",
+      "category": "breakfast",
+      "sort_order": 20,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb03",
+      "label": "Wheat upma with veggies",
+      "category": "breakfast",
+      "sort_order": 30,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb04",
+      "label": "Millet semiya with Paneer / veggies",
+      "category": "breakfast",
+      "sort_order": 40,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb05",
+      "label": "Green peas salad",
+      "category": "breakfast",
+      "sort_order": 50,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb06",
+      "label": "Millet Idly + veg chutney / sambar",
+      "category": "breakfast",
+      "sort_order": 60,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb07",
+      "label": "Millet Paniyaram + Guava leaf chutney",
+      "category": "breakfast",
+      "sort_order": 70,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb11",
+      "label": "Soup: Beans, Corn, Broccoli",
+      "category": "mid_meal",
+      "sort_order": 110,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb12",
+      "label": "Soup: Horsegram, Yellow Pumpkin",
+      "category": "mid_meal",
+      "sort_order": 120,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb13",
+      "label": "Soup: Tomato, Moringa & pulses",
+      "category": "mid_meal",
+      "sort_order": 130,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb21",
+      "label": "Ragi Kali + Keerai Curry / Chicken Curry",
+      "category": "lunch",
+      "sort_order": 210,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb22",
+      "label": "Karuppukavuni rice Kanji + Curry leaf Thuvayal",
+      "category": "lunch",
+      "sort_order": 220,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb23",
+      "label": "Millet rice + Bottle gourd kootu / poriyal",
+      "category": "lunch",
+      "sort_order": 230,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb24",
+      "label": "Sambar rice & veggies",
+      "category": "lunch",
+      "sort_order": 240,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb25",
+      "label": "Kambu Kali + fish curry",
+      "category": "lunch",
+      "sort_order": 250,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb26",
+      "label": "Millet rice + Horsegram chutney",
+      "category": "lunch",
+      "sort_order": 260,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb27",
+      "label": "Millet rice + Non veg curry",
+      "category": "lunch",
+      "sort_order": 270,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb31",
+      "label": "Barley Kanji & Veggies",
+      "category": "dinner",
+      "sort_order": 310,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb32",
+      "label": "Millet dosa + chow chow chutney",
+      "category": "dinner",
+      "sort_order": 320,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb33",
+      "label": "Chapathi + Capsicum curry / Rajma curry",
+      "category": "dinner",
+      "sort_order": 330,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb34",
+      "label": "Ragi roti + coconut chutney",
+      "category": "dinner",
+      "sort_order": 340,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb35",
+      "label": "Red rice Puttu + Veg stew / coconut milk",
+      "category": "dinner",
+      "sort_order": 350,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb36",
+      "label": "Adai dosa + Onion chutney",
+      "category": "dinner",
+      "sort_order": 360,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb37",
+      "label": "Millet dosa + non veg curry",
+      "category": "dinner",
+      "sort_order": 370,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb41",
+      "label": "Amla + mint",
+      "category": "drink",
+      "sort_order": 410,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb42",
+      "label": "Cinnamon",
+      "category": "drink",
+      "sort_order": 420,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb43",
+      "label": "Fennel",
+      "category": "drink",
+      "sort_order": 430,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb44",
+      "label": "Orange Peel",
+      "category": "drink",
+      "sort_order": 440,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb45",
+      "label": "Bay leaf clove",
+      "category": "drink",
+      "sort_order": 450,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb46",
+      "label": "Cumin",
+      "category": "drink",
+      "sort_order": 460,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb47",
+      "label": "Guava leaf",
+      "category": "drink",
+      "sort_order": 470,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb51",
+      "label": "Fenugreek, lady's finger, chia seeds",
+      "category": "note",
+      "sort_order": 510,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb52",
+      "label": "+ 1 boiled egg",
+      "category": "note",
+      "sort_order": 520,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb53",
+      "label": "+ 1 boiled egg + BTM",
+      "category": "note",
+      "sort_order": 530,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb54",
+      "label": "+ 2 Nos",
+      "category": "note",
+      "sort_order": 540,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb55",
+      "label": "BTM — Buttermilk",
+      "category": "note",
+      "sort_order": 550,
+      "created_at": "2026-11-01T10:00:00.000Z",
+      "updated_at": "2026-11-01T10:00:00.000Z"
+    }
+  ],
+  "meal_plan_assignments": []
 }
