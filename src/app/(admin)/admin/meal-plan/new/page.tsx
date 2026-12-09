@@ -1,0 +1,26 @@
+import Link from "next/link";
+import { MealPlanEditor } from "@/components/MealPlanEditor";
+import { PageHeader } from "@/components/ui";
+import { getNewChartDraft } from "@/lib/data/meal-plan";
+
+export default async function AdminMealPlanNewPage() {
+  const draft = await getNewChartDraft();
+
+  return (
+    <div>
+      <PageHeader
+        title="New meal tip chart"
+        subtitle="Starts from the handwritten weekly template — edit freely."
+        action={
+          <Link
+            href="/admin/meal-plan"
+            className="rounded-xl bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900"
+          >
+            All charts
+          </Link>
+        }
+      />
+      <MealPlanEditor chart={draft} mode="create" />
+    </div>
+  );
+}

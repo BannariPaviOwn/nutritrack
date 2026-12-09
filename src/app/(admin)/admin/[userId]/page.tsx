@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AssignMealPlanForm } from "@/components/AssignMealPlanForm";
 import { MealPhotoThumb } from "@/components/MealPhotoThumb";
 import { Alert, Card, EmptyState, PageHeader } from "@/components/ui";
 import {
   getAdminReportsAvailability,
   getPatientDetail,
 } from "@/lib/data/admin-reports";
+import { listMealTipCharts } from "@/lib/data/meal-plan";
 import { formatDisplayDate } from "@/lib/dates";
 import {
   formatHeight,
@@ -34,7 +36,10 @@ export default async function AdminPatientDetailPage({
     );
   }
 
-  const detail = await getPatientDetail(userId);
+  const [detail, charts] = await Promise.all([
+    getPatientDetail(userId),
+    listMealTipCharts(),
+  ]);
   if (!detail) notFound();
 
   const { profile, weights, bodies, steps, foods, foodCalorieTotal, foodDaysWithCalories } =
@@ -82,6 +87,15 @@ export default async function AdminPatientDetailPage({
           <span className="font-medium text-slate-800">Joined:</span>{" "}
           {formatDisplayDate(profile.created_at.slice(0, 10))}
         </p>
+      </Card>
+
+      <Card className="mt-4">
+        <p className="mb-2 text-sm font-semibold text-slate-900">Meal tip chart</p>
+        <AssignMealPlanForm
+          userId={profile.id}
+          charts={charts}
+          currentChartId={profile.meal_tip_chart_id}
+        />
       </Card>
 
       <section className="mt-6">

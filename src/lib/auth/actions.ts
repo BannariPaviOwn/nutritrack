@@ -54,7 +54,20 @@ export async function signupAction(
       password,
       options: { data: { name: displayName, gender } },
     });
-    if (error) return { error: error.message };
+    if (error) {
+      const msg = error.message.toLowerCase();
+      if (msg.includes("already registered") || msg.includes("already been registered")) {
+        return { error: "An account with this email already exists. Try logging in." };
+      }
+      return { error: error.message };
+    }
+
+    if (!data.session) {
+      return {
+        success:
+          "Check your email to confirm your account, then log in. (Or disable email confirmations in Supabase Auth → Providers for local testing.)",
+      };
+    }
 
     const userId = data.user?.id;
     if (userId) {
@@ -65,6 +78,7 @@ export async function signupAction(
       if (profileError) return { error: profileError.message };
     }
 
+    // Main layout sends incomplete profiles to /onboarding.
     redirect("/today");
   }
 
@@ -95,6 +109,9 @@ export async function signupAction(
         target_weight_kg: null,
         weight_unit: "kg",
         daily_calorie_goal: null,
+        food_likes: null,
+        food_dislikes: null,
+        meal_tip_chart_id: null,
         created_at: now,
         updated_at: now,
       });
@@ -135,7 +152,19 @@ export async function loginAction(
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) return { error: error.message };
+    if (error) {
+      const msg = error.message.toLowerCase();
+      if (msg.includes("invalid login") || msg.includes("invalid credentials")) {
+        return { error: "Wrong email or password. Check your details and try again." };
+      }
+      if (msg.includes("email not confirmed")) {
+        return {
+          error:
+            "Confirm your email before logging in (check inbox), or disable confirmations in Supabase Auth for testing.",
+        };
+      }
+      return { error: error.message };
+    }
     redirect("/today");
   }
 

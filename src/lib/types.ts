@@ -5,6 +5,48 @@ export type Gender = "male" | "female";
 export type HeightUnit = "cm" | "ft";
 export type WeightUnit = "kg" | "lb";
 
+export type WeekdayKey =
+  | "mon"
+  | "tue"
+  | "wed"
+  | "thu"
+  | "fri"
+  | "sat"
+  | "sun";
+
+/** Coach/admin weekly meal tip chart (shared template). */
+export type MealTipChart = {
+  id: string;
+  title: string;
+  early_morning_note: string | null;
+  breakfast_note: string | null;
+  lunch_note: string | null;
+  dinner_note: string | null;
+  legend_note: string | null;
+  is_default: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+/** One weekday row inside a meal tip chart. */
+export type MealTipDay = {
+  id: string;
+  chart_id: string;
+  day_of_week: WeekdayKey;
+  breakfast: string;
+  mid_meal: string | null;
+  lunch: string;
+  dinner: string;
+  drink_tip: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type MealTipChartWithDays = MealTipChart & {
+  days: MealTipDay[];
+};
+
 export type Profile = {
   id: string;
   email: string;
@@ -21,6 +63,28 @@ export type Profile = {
   /** Display preference for weight forms and labels. */
   weight_unit: WeightUnit;
   daily_calorie_goal: number | null;
+  /** Preferred foods / likes collected at onboarding (free text). */
+  food_likes: string | null;
+  /** Foods to avoid / dislikes (optional free text). */
+  food_dislikes: string | null;
+  /** Assigned meal tip chart; null → use the default chart. */
+  meal_tip_chart_id: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+/** Daily body metrics: weight, height snapshot, sugar, stored BMI. */
+export type DailyMetric = {
+  id: string;
+  user_id: string;
+  logged_on: string;
+  weight_kg: number | null;
+  height_cm: number | null;
+  /** Blood sugar in mg/dL. */
+  sugar_mg_dl: number | null;
+  /** BMI computed from that day's weight + height (or profile height). */
+  bmi: number | null;
+  notes: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -82,6 +146,9 @@ export type LocalStore = {
   food_logs: FoodLog[];
   body_logs: BodyLog[];
   step_logs: StepLog[];
+  daily_metrics: DailyMetric[];
+  meal_tip_charts: MealTipChart[];
+  meal_tip_days: MealTipDay[];
 };
 
 export type SessionUser = {

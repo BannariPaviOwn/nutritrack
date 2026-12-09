@@ -16,12 +16,20 @@ export default async function AdminRootLayout({
             <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">
               NutriTrack Admin
             </p>
-            <Link
-              href="/admin"
-              className="text-lg font-semibold text-slate-900 hover:text-teal-800"
-            >
-              Patient reports
-            </Link>
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <Link
+                href="/admin"
+                className="text-lg font-semibold text-slate-900 hover:text-teal-800"
+              >
+                Patients
+              </Link>
+              <Link
+                href="/admin/meal-plan"
+                className="text-sm font-semibold text-teal-800 hover:text-teal-950"
+              >
+                Meal tip charts
+              </Link>
+            </div>
           </div>
           <Link
             href="/today"

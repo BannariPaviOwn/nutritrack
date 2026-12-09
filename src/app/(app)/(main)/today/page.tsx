@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/auth/current-user";
 import { bmiCategory, calcBmi } from "@/lib/bmi";
 import { getBodyForDate, listBodyInRange } from "@/lib/data/body";
 import { listFoodForDate, listFoodInRange } from "@/lib/data/food";
+import { getDailyMetricForDate } from "@/lib/data/metrics";
 import { getProfile } from "@/lib/data/profiles";
 import { getStepsForDate, listStepsInRange } from "@/lib/data/steps";
 import { getWeightForDate, listWeightInRange } from "@/lib/data/weight";
@@ -94,15 +95,34 @@ export default async function TodayPage({
               ? formatWeekRangeLabel(today)
               : formatMonthLabel(today)
         }
-        action={
-          <Link
-            href="/history"
-            className="rounded-xl bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900"
-          >
-            History
-          </Link>
-        }
       />
+
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Link
+          href="/calendar"
+          className="inline-flex min-h-12 flex-col items-center justify-center rounded-2xl bg-teal-700 px-2 text-center text-xs font-semibold text-white"
+        >
+          Log metrics
+        </Link>
+        <Link
+          href="/food"
+          className="inline-flex min-h-12 flex-col items-center justify-center rounded-2xl bg-teal-50 px-2 text-center text-xs font-semibold text-teal-900 ring-1 ring-teal-200"
+        >
+          Add meal
+        </Link>
+        <Link
+          href="/meal-plan"
+          className="inline-flex min-h-12 flex-col items-center justify-center rounded-2xl bg-teal-50 px-2 text-center text-xs font-semibold text-teal-900 ring-1 ring-teal-200"
+        >
+          Meal tips
+        </Link>
+        <Link
+          href="/weight"
+          className="inline-flex min-h-12 flex-col items-center justify-center rounded-2xl bg-teal-50 px-2 text-center text-xs font-semibold text-teal-900 ring-1 ring-teal-200"
+        >
+          Log weight
+        </Link>
+      </div>
 
       <RangeToggle range={range} />
 
@@ -143,16 +163,19 @@ async function DayView({
   calorieGoal: number | null;
   weightUnit: WeightUnit;
 }) {
-  const [weight, meals, body, steps] = await Promise.all([
+  const [weight, meals, body, steps, metric] = await Promise.all([
     getWeightForDate(today),
     listFoodForDate(today),
     getBodyForDate(today),
     getStepsForDate(today),
+    getDailyMetricForDate(today),
   ]);
 
   const { sum: calorieSum, hasAny: hasAnyCalories } = calorieTotal(meals);
+  const heightForBmi = metric?.height_cm ?? profileHeight;
   const bmi =
-    weight && profileHeight ? calcBmi(weight.weight_kg, profileHeight) : null;
+    metric?.bmi ??
+    (weight && heightForBmi ? calcBmi(weight.weight_kg, heightForBmi) : null);
 
   return (
     <>
@@ -214,6 +237,27 @@ async function DayView({
           ) : (
             <p className="mt-2 text-sm text-slate-500">
               Log today&apos;s weight and set height on your profile to see BMI.
+            </p>
+          )}
+        </Card>
+
+        <Card>
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Sugar today
+            </p>
+            <Link href="/calendar" className="text-sm font-semibold text-teal-800">
+              Log →
+            </Link>
+          </div>
+          {metric?.sugar_mg_dl != null ? (
+            <p className="mt-2 text-3xl font-semibold text-slate-900">
+              {metric.sugar_mg_dl}{" "}
+              <span className="text-base font-medium text-slate-500">mg/dL</span>
+            </p>
+          ) : (
+            <p className="mt-2 text-sm text-slate-500">
+              No sugar reading yet — use Calendar to log a test result.
             </p>
           )}
         </Card>
