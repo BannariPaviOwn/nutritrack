@@ -18,11 +18,46 @@ import type { MealMenuItem } from "@/lib/types";
 
 const categorySchema = z.enum(MEAL_MENU_CATEGORIES);
 
+const optionalText = z
+  .string()
+  .max(8000)
+  .transform((v) => {
+    const t = v.trim();
+    return t.length ? t : null;
+  });
+
 const itemInputSchema = z.object({
   label: z.string().min(1).max(200),
   category: categorySchema,
   sort_order: z.number().int().min(0).max(99999),
+  description: optionalText,
+  ingredients: optionalText,
+  instructions: optionalText,
+  prep_minutes: z
+    .union([z.number().int().min(0).max(24 * 60), z.null()])
+    .optional()
+    .transform((v) => (v === undefined ? null : v)),
 });
+
+function parsePrepMinutes(raw: FormDataEntryValue | null): number | null {
+  const text = String(raw ?? "").trim();
+  if (!text) return null;
+  const n = Number(text);
+  if (!Number.isFinite(n)) return null;
+  return Math.floor(n);
+}
+
+function parseItemForm(formData: FormData) {
+  return itemInputSchema.safeParse({
+    label: String(formData.get("label") ?? "").trim(),
+    category: String(formData.get("category") ?? "any").trim() || "any",
+    sort_order: Number(formData.get("sort_order") ?? 0) || 0,
+    description: String(formData.get("description") ?? ""),
+    ingredients: String(formData.get("ingredients") ?? ""),
+    instructions: String(formData.get("instructions") ?? ""),
+    prep_minutes: parsePrepMinutes(formData.get("prep_minutes")),
+  });
+}
 
 export type MealMenuActionState = { error?: string; success?: string };
 
@@ -31,6 +66,24 @@ function sortMenuItems(items: MealMenuItem[]): MealMenuItem[] {
     if (a.sort_order !== b.sort_order) return a.sort_order - b.sort_order;
     return a.label.localeCompare(b.label);
   });
+}
+
+function asMenuItem(row: MealMenuItem): MealMenuItem {
+  return {
+    id: row.id,
+    label: row.label,
+    category: row.category,
+    sort_order: row.sort_order,
+    description: row.description ?? null,
+    ingredients: row.ingredients ?? null,
+    instructions: row.instructions ?? null,
+    prep_minutes:
+      typeof row.prep_minutes === "number" && Number.isFinite(row.prep_minutes)
+        ? row.prep_minutes
+        : null,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
 }
 
 function adminRlsHint(message: string, code?: string): string {
@@ -53,7 +106,7 @@ export async function listMealMenuItems(): Promise<MealMenuItem[]> {
       .order("label", { ascending: true });
     throwIfMissingRelation(error, "meal_menu_items");
     if (error) throw new Error(error.message);
-    const rows = (data ?? []) as MealMenuItem[];
+    const rows = ((data ?? []) as MealMenuItem[]).map(asMenuItem);
     if (rows.length === 0) {
       // Table empty — return seed for editor UX; persist happens via migration.
       return buildDefaultMealMenuItems();
@@ -62,7 +115,7 @@ export async function listMealMenuItems(): Promise<MealMenuItem[]> {
   }
 
   const store = await readStore();
-  return sortMenuItems(store.meal_menu_items);
+  return sortMenuItems(store.meal_menu_items.map(asMenuItem));
 }
 
 export async function createMealMenuItemAction(
@@ -71,11 +124,7 @@ export async function createMealMenuItemAction(
 ): Promise<MealMenuActionState> {
   await requireAdmin();
 
-  const parsed = itemInputSchema.safeParse({
-    label: String(formData.get("label") ?? "").trim(),
-    category: String(formData.get("category") ?? "any").trim() || "any",
-    sort_order: Number(formData.get("sort_order") ?? 0) || 0,
-  });
+  const parsed = parseItemForm(formData);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid item" };
   }
@@ -92,6 +141,10 @@ export async function createMealMenuItemAction(
         label: input.label,
         category: input.category,
         sort_order: input.sort_order,
+        description: input.description,
+        ingredients: input.ingredients,
+        instructions: input.instructions,
+        prep_minutes: input.prep_minutes,
         created_at: now,
         updated_at: now,
       });
@@ -103,6 +156,10 @@ export async function createMealMenuItemAction(
           label: input.label,
           category: input.category,
           sort_order: input.sort_order,
+          description: input.description,
+          ingredients: input.ingredients,
+          instructions: input.instructions,
+          prep_minutes: input.prep_minutes,
           created_at: now,
           updated_at: now,
         });
@@ -116,6 +173,7 @@ export async function createMealMenuItemAction(
   }
 
   revalidatePath("/admin/meal-plan", "layout");
+  revalidatePath("/meal-plan");
   return { success: "Menu item added" };
 }
 
@@ -127,11 +185,7 @@ export async function updateMealMenuItemAction(
   const id = String(formData.get("item_id") ?? "").trim();
   if (!id) return { error: "Missing item id" };
 
-  const parsed = itemInputSchema.safeParse({
-    label: String(formData.get("label") ?? "").trim(),
-    category: String(formData.get("category") ?? "any").trim() || "any",
-    sort_order: Number(formData.get("sort_order") ?? 0) || 0,
-  });
+  const parsed = parseItemForm(formData);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid item" };
   }
@@ -148,6 +202,10 @@ export async function updateMealMenuItemAction(
           label: input.label,
           category: input.category,
           sort_order: input.sort_order,
+          description: input.description,
+          ingredients: input.ingredients,
+          instructions: input.instructions,
+          prep_minutes: input.prep_minutes,
           updated_at: now,
         })
         .eq("id", id);
@@ -159,6 +217,10 @@ export async function updateMealMenuItemAction(
         row.label = input.label;
         row.category = input.category;
         row.sort_order = input.sort_order;
+        row.description = input.description;
+        row.ingredients = input.ingredients;
+        row.instructions = input.instructions;
+        row.prep_minutes = input.prep_minutes;
         row.updated_at = now;
       });
     }
@@ -170,6 +232,7 @@ export async function updateMealMenuItemAction(
   }
 
   revalidatePath("/admin/meal-plan", "layout");
+  revalidatePath("/meal-plan");
   return { success: "Menu item updated" };
 }
 
@@ -206,6 +269,7 @@ export async function deleteMealMenuItemAction(
   }
 
   revalidatePath("/admin/meal-plan", "layout");
+  revalidatePath("/meal-plan");
   return { success: "Menu item deleted" };
 }
 

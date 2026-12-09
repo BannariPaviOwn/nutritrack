@@ -1,4 +1,5 @@
 import type { MealMenuCategory } from "@/lib/meal-plan/menu-constants";
+import { RECIPE_SEEDS } from "@/lib/meal-plan/recipe-seed";
 import type { MealMenuItem } from "@/lib/types";
 
 type SeedRow = {
@@ -240,12 +241,19 @@ const SEED_ROWS: SeedRow[] = [
 export function buildDefaultMealMenuItems(
   now = "2026-11-01T10:00:00.000Z",
 ): MealMenuItem[] {
-  return SEED_ROWS.map((row) => ({
-    id: row.id,
-    label: row.label,
-    category: row.category,
-    sort_order: row.sort_order,
-    created_at: now,
-    updated_at: now,
-  }));
+  return SEED_ROWS.map((row) => {
+    const recipe = RECIPE_SEEDS[row.id];
+    return {
+      id: row.id,
+      label: row.label,
+      category: row.category,
+      sort_order: row.sort_order,
+      description: recipe?.description ?? null,
+      ingredients: recipe?.ingredients ?? null,
+      instructions: recipe?.instructions ?? null,
+      prep_minutes: recipe?.prep_minutes ?? null,
+      created_at: now,
+      updated_at: now,
+    };
+  });
 }

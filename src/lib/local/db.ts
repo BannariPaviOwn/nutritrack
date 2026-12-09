@@ -110,6 +110,10 @@ function normalizeMealMenuItem(
   raw: Partial<MealMenuItem> & { id: string },
 ): MealMenuItem {
   const category = raw.category;
+  const prep =
+    typeof raw.prep_minutes === "number" && Number.isFinite(raw.prep_minutes)
+      ? Math.max(0, Math.floor(raw.prep_minutes))
+      : null;
   return {
     id: raw.id,
     label: raw.label?.trim() || "Untitled item",
@@ -121,6 +125,10 @@ function normalizeMealMenuItem(
       typeof raw.sort_order === "number" && Number.isFinite(raw.sort_order)
         ? raw.sort_order
         : 0,
+    description: raw.description?.trim() ? raw.description.trim() : null,
+    ingredients: raw.ingredients?.trim() ? raw.ingredients.trim() : null,
+    instructions: raw.instructions?.trim() ? raw.instructions.trim() : null,
+    prep_minutes: prep,
     created_at: raw.created_at ?? new Date().toISOString(),
     updated_at: raw.updated_at ?? new Date().toISOString(),
   };
@@ -233,6 +241,28 @@ function ensureDefaultMealTips(store: LocalStore): LocalStore {
       ...next,
       meal_menu_items: buildDefaultMealMenuItems(),
     };
+  } else {
+    // Backfill recipe stubs onto seeded catalog rows that lack them.
+    const seeded = buildDefaultMealMenuItems();
+    let changed = false;
+    const meal_menu_items = next.meal_menu_items.map((item) => {
+      const seed = seeded.find((s) => s.id === item.id);
+      if (!seed) return item;
+      const needsRecipe =
+        !item.description?.trim() &&
+        !item.ingredients?.trim() &&
+        !item.instructions?.trim();
+      if (!needsRecipe) return item;
+      changed = true;
+      return {
+        ...item,
+        description: seed.description,
+        ingredients: seed.ingredients,
+        instructions: seed.instructions,
+        prep_minutes: item.prep_minutes ?? seed.prep_minutes,
+      };
+    });
+    if (changed) next = { ...next, meal_menu_items };
   }
   return next;
 }

@@ -64,6 +64,7 @@ No project credentials are bundled. Create your own Supabase project, then:
    - `supabase/migrations/004_meal_menu_items.sql` (admin menu catalog)
    - `supabase/migrations/005_meal_plan_assignments.sql` (assignment start/duration/end)
    - `supabase/migrations/006_patient_health_intake.sql` (phone, health concerns, prior surgery/fracture)
+   - `supabase/migrations/007_meal_menu_recipes.sql` (menu item description / ingredients / how-to-cook)
 3. **Authentication → Providers → Email** enabled  
    For local testing, you can disable **Confirm email** so signup logs in immediately.
 4. **Project Settings → API** → copy **Project URL** and **anon public** key
@@ -145,7 +146,7 @@ Do **not** commit real keys. The workflow fails clearly if secrets are missing (
 | `step_logs` | Daily steps |
 | `meal_tip_charts` | Coach weekly tip templates (global notes + default flag) |
 | `meal_tip_days` | Mon–Sun rows: breakfast / mid-meal / lunch / dinner / drink tip |
-| `meal_menu_items` | Reusable menu catalog for admin drag-and-drop chart editing |
+| `meal_menu_items` | Reusable menu catalog (+ recipe description, ingredients, instructions, prep_minutes) |
 | `meal_plan_assignments` | Per-patient chart assignment with **start_date**, **duration** (day/month/year), **end_date**, active flag |
 | `app_admins` | Emails allowed to create/edit meal tip charts under RLS (align with `ADMIN_EMAILS`) |
 
@@ -173,7 +174,7 @@ Do **not** commit real keys. The workflow fails clearly if secrets are missing (
 | `/today` | Dashboard + quick actions (metrics / meal / weight) |
 | `/calendar` | Month grid → tap day → log weight, height, sugar, BMI |
 | `/food` | Log meals |
-| `/meal-plan` | Patient view of weekly meal tip chart (food + drink tips) |
+| `/meal-plan` | Patient weekly meal tip chart (Mon–Sun columns); tap a dish for recipe |
 | `/weight` | Log daily weight (syncs into `daily_metrics`) |
 | `/measures` | Waist / hip / thigh + daily steps |
 | `/profile` | Account details, phone, editable health intake + storage backend status |

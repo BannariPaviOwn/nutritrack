@@ -5,6 +5,7 @@ import { SchemaMigrationAlert } from "@/components/SchemaMigrationAlert";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { currentUserIsAdmin } from "@/lib/auth/admin";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { listMealMenuItems } from "@/lib/data/meal-menu";
 import {
   getActiveMealPlanAssignment,
   getPatientMealTipChart,
@@ -19,7 +20,11 @@ import {
   isSchemaMissingError,
   type SchemaMissingError,
 } from "@/lib/supabase/schema-error";
-import type { MealPlanAssignment, MealTipChartWithDays } from "@/lib/types";
+import type {
+  MealMenuItem,
+  MealPlanAssignment,
+  MealTipChartWithDays,
+} from "@/lib/types";
 
 export default async function MealPlanPage() {
   const user = await getCurrentUser();
@@ -27,14 +32,16 @@ export default async function MealPlanPage() {
 
   let chart: MealTipChartWithDays | null = null;
   let assignment: MealPlanAssignment | null = null;
+  let menuItems: MealMenuItem[] = [];
   let isAdmin = false;
   let schemaError: SchemaMissingError | null = null;
 
   try {
-    [chart, isAdmin, assignment] = await Promise.all([
+    [chart, isAdmin, assignment, menuItems] = await Promise.all([
       getPatientMealTipChart(),
       currentUserIsAdmin(),
       getActiveMealPlanAssignment(user.id),
+      listMealMenuItems(),
     ]);
   } catch (error) {
     if (isSchemaMissingError(error)) {
@@ -114,7 +121,7 @@ export default async function MealPlanPage() {
             </Card>
           ) : null}
 
-          <MealPlanView chart={chart} />
+          <MealPlanView chart={chart} menuItems={menuItems} />
         </>
       )}
     </div>

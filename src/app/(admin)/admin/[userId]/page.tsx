@@ -9,6 +9,7 @@ import {
   getAdminReportsAvailability,
   getPatientDetail,
 } from "@/lib/data/admin-reports";
+import { listMealMenuItems } from "@/lib/data/meal-menu";
 import {
   getActiveMealPlanAssignment,
   getMealTipChartForUser,
@@ -72,11 +73,13 @@ export default async function AdminPatientDetailPage({
 
   if (!detail) notFound();
 
-  const [charts, assignedChart, activeAssignment] = await Promise.all([
-    listMealTipCharts(),
-    getMealTipChartForUser(userId),
-    getActiveMealPlanAssignment(userId),
-  ]);
+  const [charts, assignedChart, activeAssignment, menuItems] =
+    await Promise.all([
+      listMealTipCharts(),
+      getMealTipChartForUser(userId),
+      getActiveMealPlanAssignment(userId),
+      listMealMenuItems(),
+    ]);
 
   const {
     profile,
@@ -252,13 +255,21 @@ export default async function AdminPatientDetailPage({
             <p className="mb-2 text-sm font-medium text-slate-700">
               Today&apos;s tips preview
             </p>
-            <MealPlanView chart={assignedChart} mode="today" />
+            <MealPlanView
+              chart={assignedChart}
+              menuItems={menuItems}
+              mode="today"
+            />
             <details className="mt-4">
               <summary className="cursor-pointer text-sm font-semibold text-teal-800">
                 Show full week
               </summary>
               <div className="mt-3">
-                <MealPlanView chart={assignedChart} mode="week" />
+                <MealPlanView
+                  chart={assignedChart}
+                  menuItems={menuItems}
+                  mode="week"
+                />
               </div>
             </details>
           </div>

@@ -2,6 +2,10 @@
 
 import { useActionState, useState } from "react";
 import {
+  RecipeDetailModal,
+  type RecipeSelection,
+} from "@/components/RecipeDetailModal";
+import {
   createMealMenuItemAction,
   deleteMealMenuItemAction,
   updateMealMenuItemAction,
@@ -14,7 +18,15 @@ import {
   type MealMenuCategory,
 } from "@/lib/meal-plan/menu-constants";
 import type { MealMenuItem } from "@/lib/types";
-import { Alert, Button, EmptyState, Input, Label, Select } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  EmptyState,
+  Input,
+  Label,
+  Select,
+  Textarea,
+} from "@/components/ui";
 
 const initial: MealMenuActionState = {};
 
@@ -24,9 +36,66 @@ type Props = {
   onSelect: (item: MealMenuItem | null) => void;
 };
 
+function RecipeFields({
+  item,
+  idPrefix,
+}: {
+  item?: MealMenuItem;
+  idPrefix: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <div>
+        <Label htmlFor={`${idPrefix}_description`}>Description</Label>
+        <Textarea
+          id={`${idPrefix}_description`}
+          name="description"
+          rows={2}
+          defaultValue={item?.description ?? ""}
+          placeholder="Short summary of the dish"
+        />
+      </div>
+      <div>
+        <Label htmlFor={`${idPrefix}_ingredients`}>Ingredients</Label>
+        <Textarea
+          id={`${idPrefix}_ingredients`}
+          name="ingredients"
+          rows={3}
+          defaultValue={item?.ingredients ?? ""}
+          placeholder="One ingredient per line"
+        />
+      </div>
+      <div>
+        <Label htmlFor={`${idPrefix}_instructions`}>How to cook</Label>
+        <Textarea
+          id={`${idPrefix}_instructions`}
+          name="instructions"
+          rows={4}
+          defaultValue={item?.instructions ?? ""}
+          placeholder="Step-by-step cooking instructions"
+        />
+      </div>
+      <div>
+        <Label htmlFor={`${idPrefix}_prep`}>Prep minutes (optional)</Label>
+        <Input
+          id={`${idPrefix}_prep`}
+          name="prep_minutes"
+          type="number"
+          min={0}
+          max={1440}
+          defaultValue={item?.prep_minutes ?? ""}
+          placeholder="e.g. 25"
+        />
+      </div>
+    </div>
+  );
+}
+
 export function MealMenuPanel({ items, selectedId, onSelect }: Props) {
   const [filter, setFilter] = useState<"all" | MealMenuCategory>("all");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [recipeSelection, setRecipeSelection] =
+    useState<RecipeSelection | null>(null);
   const [createState, createAction, creating] = useActionState(
     createMealMenuItemAction,
     initial,
@@ -67,7 +136,8 @@ export function MealMenuPanel({ items, selectedId, onSelect }: Props) {
       <div>
         <p className="text-sm font-semibold text-slate-900">Menu list</p>
         <p className="mt-0.5 text-xs text-slate-500">
-          Drag onto a day slot, or tap an item then tap a slot (touch).
+          Drag onto a day slot, or tap an item then tap a slot (touch). Open
+          recipe to view or edit how to cook.
         </p>
       </div>
 
@@ -101,7 +171,10 @@ export function MealMenuPanel({ items, selectedId, onSelect }: Props) {
             return (
               <li key={item.id}>
                 {editing ? (
-                  <form action={submitUpdate} className="space-y-2 rounded-xl border border-teal-200 bg-teal-50/50 p-2">
+                  <form
+                    action={submitUpdate}
+                    className="space-y-2 rounded-xl border border-teal-200 bg-teal-50/50 p-2"
+                  >
                     <input type="hidden" name="item_id" value={item.id} />
                     <Input
                       name="label"
@@ -128,6 +201,7 @@ export function MealMenuPanel({ items, selectedId, onSelect }: Props) {
                       defaultValue={item.sort_order}
                       aria-label="Sort order"
                     />
+                    <RecipeFields item={item} idPrefix={`edit_${item.id}`} />
                     <div className="flex gap-2">
                       <Button
                         type="submit"
@@ -174,7 +248,17 @@ export function MealMenuPanel({ items, selectedId, onSelect }: Props) {
                         {MEAL_MENU_CATEGORY_LABELS[item.category]} · drag or tap
                       </span>
                     </button>
-                    <div className="mt-2 flex gap-2">
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        className="min-h-9 flex-1 px-2 text-xs"
+                        onClick={() =>
+                          setRecipeSelection({ title: item.label, item })
+                        }
+                      >
+                        Recipe
+                      </Button>
                       <Button
                         type="button"
                         variant="secondary"
@@ -242,11 +326,17 @@ export function MealMenuPanel({ items, selectedId, onSelect }: Props) {
             ))}
           </Select>
         </div>
+        <RecipeFields idPrefix="new_menu" />
         <input type="hidden" name="sort_order" value={0} />
         <Button type="submit" className="w-full min-h-11" disabled={creating}>
           {creating ? "Adding…" : "Add to menu"}
         </Button>
       </form>
+
+      <RecipeDetailModal
+        selection={recipeSelection}
+        onClose={() => setRecipeSelection(null)}
+      />
     </aside>
   );
 }

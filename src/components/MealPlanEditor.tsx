@@ -177,7 +177,7 @@ export function MealPlanEditor({
   const selectedLabel = selected?.label ?? null;
 
   return (
-    <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(260px,300px)] lg:items-start lg:gap-4 lg:space-y-0">
+    <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(280px,340px)] lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]">
       <div className="order-2 space-y-4 lg:order-1">
         <form action={formAction} className="space-y-4">
           {mode === "edit" ? (
@@ -289,14 +289,18 @@ export function MealPlanEditor({
                   <legend className="px-1 text-sm font-semibold text-teal-900">
                     {WEEKDAY_LABELS[day]}
                   </legend>
-                  <div className="grid gap-3 md:grid-cols-2">
+                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                     {MEAL_SLOT_KEYS.map((slot) => {
                       const isDrink = slot === "drink_tip";
                       const isMid = slot === "mid_meal";
                       return (
                         <div
                           key={slot}
-                          className={isDrink ? "md:col-span-2" : undefined}
+                          className={
+                            isDrink
+                              ? "md:col-span-2 xl:col-span-3"
+                              : undefined
+                          }
                         >
                           <DroppableField
                             id={`day_${day}_${slot}`}

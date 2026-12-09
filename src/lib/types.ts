@@ -79,6 +79,14 @@ export type MealMenuItem = {
   label: string;
   category: MealMenuCategory;
   sort_order: number;
+  /** Short dish summary shown in the recipe panel. */
+  description: string | null;
+  /** Ingredient list (plain text / line-separated). */
+  ingredients: string | null;
+  /** How to cook — step-by-step plain text. */
+  instructions: string | null;
+  /** Optional prep/cook time estimate in minutes. */
+  prep_minutes: number | null;
   created_at: string;
   updated_at: string;
 };
