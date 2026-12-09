@@ -1,6 +1,6 @@
 "use server";
 
-import { requireAdmin } from "@/lib/auth/admin";
+import { isAdminEmail, requireAdmin } from "@/lib/auth/admin";
 import { calcBmi } from "@/lib/bmi";
 import { readStore } from "@/lib/local/db";
 import { isSupabaseConfigured } from "@/lib/mode";
@@ -21,6 +21,11 @@ import {
   normalizeHeightUnit,
   normalizeWeightUnit,
 } from "@/lib/units";
+
+/** Doctors listed in ADMIN_EMAILS are not patients on the roster. */
+function isPatientProfile(profile: Pick<Profile, "email">): boolean {
+  return !isAdminEmail(profile.email);
+}
 
 export type PatientSummary = {
   id: string;
@@ -185,17 +190,18 @@ async function listPatientSummariesLocal(): Promise<PatientSummary[]> {
   );
 
   return store.profiles
-    .map((raw) => {
-      const profile = normalizeProfile(raw);
-      return summarizePatient(
+    .map((raw) => normalizeProfile(raw))
+    .filter(isPatientProfile)
+    .map((profile) =>
+      summarizePatient(
         profile,
         store.weight_logs.filter((w) => w.user_id === profile.id),
         store.body_logs.filter((b) => b.user_id === profile.id),
         store.step_logs.filter((s) => s.user_id === profile.id),
         store.food_logs.filter((f) => f.user_id === profile.id),
         chartTitleById,
-      );
-    })
+      ),
+    )
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -247,17 +253,18 @@ async function listPatientSummariesSupabase(): Promise<PatientSummary[]> {
   const foodRows = (foods ?? []) as FoodLog[];
 
   return ((profiles ?? []) as Profile[])
-    .map((raw) => {
-      const profile = normalizeProfile(raw);
-      return summarizePatient(
+    .map((raw) => normalizeProfile(raw))
+    .filter(isPatientProfile)
+    .map((profile) =>
+      summarizePatient(
         profile,
         weightRows.filter((w) => w.user_id === profile.id),
         bodyRows.filter((b) => b.user_id === profile.id),
         stepRows.filter((s) => s.user_id === profile.id),
         foodRows.filter((f) => f.user_id === profile.id),
         chartTitleById,
-      );
-    })
+      ),
+    )
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -423,8 +430,9 @@ export async function getPatientDetail(
   userId: string,
 ): Promise<PatientDetail | null> {
   await requireAdmin();
-  if (isSupabaseConfigured()) {
-    return getPatientDetailSupabase(userId);
-  }
-  return getPatientDetailLocal(userId);
+  const detail = isSupabaseConfigured()
+    ? await getPatientDetailSupabase(userId)
+    : await getPatientDetailLocal(userId);
+  if (!detail || !isPatientProfile(detail.profile)) return null;
+  return detail;
 }

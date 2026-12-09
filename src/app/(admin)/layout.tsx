@@ -1,3 +1,4 @@
+import { logoutAction } from "@/lib/auth/actions";
 import { requireAdmin } from "@/lib/auth/admin";
 import Link from "next/link";
 
@@ -31,12 +32,14 @@ export default async function AdminRootLayout({
               </Link>
             </div>
           </div>
-          <Link
-            href="/today"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900 sm:w-auto"
-          >
-            Back to app
-          </Link>
+          <form action={logoutAction} className="w-full sm:w-auto">
+            <button
+              type="submit"
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-teal-800 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-900 sm:w-auto"
+            >
+              Logout
+            </button>
+          </form>
         </div>
       </header>
       <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-5 lg:px-6 xl:max-w-[90rem] xl:px-8">

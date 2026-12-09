@@ -1,10 +1,23 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
-import { postAuthHomePath } from "@/lib/auth/admin-emails";
+import { isAdminEmail, postAuthHomePath } from "@/lib/auth/admin-emails";
 import { SESSION_COOKIE } from "@/lib/auth/constants";
 import { getAuthSecret, isSupabaseConfigured } from "@/lib/mode";
 
 const publicPaths = new Set(["/login", "/signup"]);
+
+/** Routes doctors may use; everything else under the app redirects to /admin. */
+function isAdminAllowedPath(pathname: string): boolean {
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return true;
+  if (pathname.startsWith("/api/")) return true;
+  return false;
+}
+
+function redirectTo(request: NextRequest, pathname: string) {
+  const url = request.nextUrl.clone();
+  url.pathname = pathname;
+  return NextResponse.redirect(url);
+}
 
 async function localSessionEmail(
   request: NextRequest,
@@ -34,15 +47,26 @@ export async function middleware(request: NextRequest) {
       const { supabaseResponse, user } = await updateSession(request);
 
       if (!user && !isPublic && pathname !== "/") {
-        const url = request.nextUrl.clone();
-        url.pathname = "/login";
-        return NextResponse.redirect(url);
+        return redirectTo(request, "/login");
       }
 
       if (user && isPublic) {
-        const url = request.nextUrl.clone();
-        url.pathname = postAuthHomePath(user.email ?? "");
-        return NextResponse.redirect(url);
+        return redirectTo(request, postAuthHomePath(user.email ?? ""));
+      }
+
+      if (
+        user &&
+        isAdminEmail(user.email ?? "") &&
+        !isPublic &&
+        pathname !== "/" &&
+        !isAdminAllowedPath(pathname)
+      ) {
+        const response = redirectTo(request, "/admin");
+        // Preserve any session cookies refreshed by updateSession.
+        supabaseResponse.cookies.getAll().forEach(({ name, value }) => {
+          response.cookies.set(name, value);
+        });
+        return response;
       }
 
       return supabaseResponse;
@@ -55,15 +79,21 @@ export async function middleware(request: NextRequest) {
   const loggedIn = Boolean(email);
 
   if (!loggedIn && !isPublic && pathname !== "/") {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    return NextResponse.redirect(url);
+    return redirectTo(request, "/login");
   }
 
   if (loggedIn && isPublic) {
-    const url = request.nextUrl.clone();
-    url.pathname = postAuthHomePath(email!);
-    return NextResponse.redirect(url);
+    return redirectTo(request, postAuthHomePath(email!));
+  }
+
+  if (
+    loggedIn &&
+    isAdminEmail(email!) &&
+    !isPublic &&
+    pathname !== "/" &&
+    !isAdminAllowedPath(pathname)
+  ) {
+    return redirectTo(request, "/admin");
   }
 
   return NextResponse.next();

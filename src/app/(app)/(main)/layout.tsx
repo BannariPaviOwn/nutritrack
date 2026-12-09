@@ -12,12 +12,14 @@ export default async function MainAppLayout({
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  // Doctors/admins are provisioned in Supabase — never force patient onboarding.
-  if (!isAdminEmail(user.email)) {
-    const status = await getOnboardingStatus();
-    if (!status.complete) {
-      redirect("/onboarding");
-    }
+  // Admins land on /admin only — never the patient tracking shell.
+  if (isAdminEmail(user.email)) {
+    redirect("/admin");
+  }
+
+  const status = await getOnboardingStatus();
+  if (!status.complete) {
+    redirect("/onboarding");
   }
 
   return (
