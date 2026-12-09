@@ -7,7 +7,10 @@ import {
   getAdminReportsAvailability,
   getPatientDetail,
 } from "@/lib/data/admin-reports";
-import { listMealTipCharts } from "@/lib/data/meal-plan";
+import {
+  getActiveMealPlanAssignment,
+  listMealTipCharts,
+} from "@/lib/data/meal-plan";
 import { formatDisplayDate } from "@/lib/dates";
 import {
   formatHeight,
@@ -36,9 +39,10 @@ export default async function AdminPatientDetailPage({
     );
   }
 
-  const [detail, charts] = await Promise.all([
+  const [detail, charts, activeAssignment] = await Promise.all([
     getPatientDetail(userId),
     listMealTipCharts(),
+    getActiveMealPlanAssignment(userId),
   ]);
   if (!detail) notFound();
 
@@ -55,7 +59,7 @@ export default async function AdminPatientDetailPage({
         action={
           <Link
             href="/admin"
-            className="rounded-xl bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900"
+            className="inline-flex min-h-11 items-center rounded-xl bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900"
           >
             All patients
           </Link>
@@ -90,11 +94,16 @@ export default async function AdminPatientDetailPage({
       </Card>
 
       <Card className="mt-4">
-        <p className="mb-2 text-sm font-semibold text-slate-900">Meal tip chart</p>
+        <p className="mb-2 text-sm font-semibold text-slate-900">
+          Meal tip chart assignment
+        </p>
         <AssignMealPlanForm
           userId={profile.id}
           charts={charts}
-          currentChartId={profile.meal_tip_chart_id}
+          currentChartId={
+            activeAssignment?.chart_id ?? profile.meal_tip_chart_id
+          }
+          activeAssignment={activeAssignment}
         />
       </Card>
 

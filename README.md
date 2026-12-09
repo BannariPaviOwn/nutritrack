@@ -55,6 +55,8 @@ No project credentials are bundled. Create your own Supabase project, then:
    If you already applied an older schema, run migrations in order instead of re-running everything blindly:
    - `supabase/migrations/001_daily_metrics_and_food_prefs.sql`
    - `supabase/migrations/002_meal_tip_charts.sql` (seeds the handwritten weekly template)
+   - `supabase/migrations/003_meal_menu_items.sql` (admin menu catalog)
+   - `supabase/migrations/004_meal_plan_assignments.sql` (assignment start/duration/end)
 3. **Authentication → Providers → Email** enabled  
    For local testing, you can disable **Confirm email** so signup logs in immediately.
 4. **Project Settings → API** → copy **Project URL** and **anon public** key
@@ -121,11 +123,13 @@ Do **not** commit real keys. The workflow fails clearly if secrets are missing (
 | `step_logs` | Daily steps |
 | `meal_tip_charts` | Coach weekly tip templates (global notes + default flag) |
 | `meal_tip_days` | Mon–Sun rows: breakfast / mid-meal / lunch / dinner / drink tip |
+| `meal_menu_items` | Reusable menu catalog for admin drag-and-drop chart editing |
+| `meal_plan_assignments` | Per-patient chart assignment with **start_date**, **duration** (day/month/year), **end_date**, active flag |
 | `app_admins` | Emails allowed to create/edit meal tip charts under RLS (align with `ADMIN_EMAILS`) |
 
 **BMI:** computed on save as `weight_kg / (height_m²)` and stored on `daily_metrics.bmi`.
 
-**RLS:** user-scoped tables allow `select/insert/update/delete` only when `auth.uid()` matches the row owner (`profiles.id` or `*.user_id`). Meal tip charts/days are **readable by any authenticated user**; writes require `public.is_app_admin()` (email in `app_admins`).
+**RLS:** user-scoped tables allow `select/insert/update/delete` only when `auth.uid()` matches the row owner (`profiles.id` or `*.user_id`). Meal tip charts/days/menu items are **readable by any authenticated user**; writes require `public.is_app_admin()` (email in `app_admins`). Meal plan assignments are readable by the patient (own rows) or admins; writes are admin-only. A trigger keeps `profiles.meal_tip_chart_id` in sync with the active assignment.
 
 ## Env vars
 

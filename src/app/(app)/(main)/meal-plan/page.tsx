@@ -1,19 +1,38 @@
 import Link from "next/link";
 import { MealPlanView } from "@/components/MealPlanView";
-import { EmptyState, PageHeader } from "@/components/ui";
+import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { currentUserIsAdmin } from "@/lib/auth/admin";
 import { getCurrentUser } from "@/lib/auth/current-user";
-import { getPatientMealTipChart } from "@/lib/data/meal-plan";
+import {
+  getActiveMealPlanAssignment,
+  getPatientMealTipChart,
+} from "@/lib/data/meal-plan";
+import { formatDisplayDate, todayISO } from "@/lib/dates";
+import {
+  daysRemainingInclusive,
+  formatDurationLabel,
+  isAssignmentWindowActive,
+} from "@/lib/meal-plan/duration";
 import { redirect } from "next/navigation";
 
 export default async function MealPlanPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const [chart, isAdmin] = await Promise.all([
+  const [chart, isAdmin, assignment] = await Promise.all([
     getPatientMealTipChart(),
     currentUserIsAdmin(),
+    getActiveMealPlanAssignment(user.id),
   ]);
+
+  const remaining = assignment
+    ? daysRemainingInclusive(assignment.end_date)
+    : null;
+  const windowActive = assignment
+    ? isAssignmentWindowActive(assignment.start_date, assignment.end_date)
+    : false;
+  const notStartedYet =
+    assignment != null && todayISO() < assignment.start_date;
 
   return (
     <div>
@@ -24,7 +43,7 @@ export default async function MealPlanPage() {
           isAdmin ? (
             <Link
               href="/admin/meal-plan"
-              className="rounded-xl bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900"
+              className="inline-flex min-h-11 items-center rounded-xl bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900"
             >
               Edit charts
             </Link>
@@ -41,8 +60,32 @@ export default async function MealPlanPage() {
         <>
           <p className="mb-4 text-sm text-slate-600">
             <span className="font-medium text-slate-800">{chart.title}</span>
-            {chart.is_default ? " · default plan" : null}
+            {chart.is_default && !assignment ? " · default plan" : null}
           </p>
+
+          {assignment ? (
+            <Card className="mb-4 space-y-1">
+              <p className="text-sm font-semibold text-slate-900">
+                Follow this plan
+              </p>
+              <p className="text-sm text-slate-600">
+                {formatDisplayDate(assignment.start_date)} –{" "}
+                {formatDisplayDate(assignment.end_date)} ·{" "}
+                {formatDurationLabel(
+                  assignment.duration_value,
+                  assignment.duration_unit,
+                )}
+              </p>
+              <p className="text-sm text-slate-700">
+                {notStartedYet
+                  ? `Starts ${formatDisplayDate(assignment.start_date)}`
+                  : windowActive
+                    ? `${remaining} day${remaining === 1 ? "" : "s"} remaining (including today)`
+                    : `Follow period ended ${formatDisplayDate(assignment.end_date)}`}
+              </p>
+            </Card>
+          ) : null}
+
           <MealPlanView chart={chart} />
         </>
       )}
