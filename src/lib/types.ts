@@ -47,6 +47,42 @@ export type MealTipChartWithDays = MealTipChart & {
   days: MealTipDay[];
 };
 
+/** How long a patient should follow an assigned meal tip chart. */
+export type MealPlanDurationUnit = "day" | "month" | "year";
+
+/** One assignment of a meal tip chart to a patient (history + active window). */
+export type MealPlanAssignment = {
+  id: string;
+  user_id: string;
+  chart_id: string;
+  start_date: string;
+  duration_value: number;
+  duration_unit: MealPlanDurationUnit;
+  end_date: string;
+  assigned_by: string | null;
+  assigned_at: string;
+  is_active: boolean;
+};
+
+/** Reusable dish/tip in the admin menu catalog (drag onto chart slots). */
+export type MealMenuCategory =
+  | "breakfast"
+  | "lunch"
+  | "dinner"
+  | "mid_meal"
+  | "drink"
+  | "note"
+  | "any";
+
+export type MealMenuItem = {
+  id: string;
+  label: string;
+  category: MealMenuCategory;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+};
+
 export type Profile = {
   id: string;
   email: string;
@@ -149,6 +185,8 @@ export type LocalStore = {
   daily_metrics: DailyMetric[];
   meal_tip_charts: MealTipChart[];
   meal_tip_days: MealTipDay[];
+  meal_menu_items: MealMenuItem[];
+  meal_plan_assignments: MealPlanAssignment[];
 };
 
 export type SessionUser = {

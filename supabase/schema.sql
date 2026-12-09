@@ -688,3 +688,260 @@ on conflict (id) do nothing;
 
 -- Also available as supabase/migrations/002_meal_tip_charts.sql
 
+
+-- ---------------------------------------------------------------------------
+-- Milestone: meal menu catalog for admin drag-and-drop (also migrations/003)
+-- ---------------------------------------------------------------------------
+create table if not exists public.meal_menu_items (
+  id uuid primary key default gen_random_uuid(),
+  label text not null,
+  category text not null default 'any'
+    check (
+      category in (
+        'breakfast',
+        'lunch',
+        'dinner',
+        'mid_meal',
+        'drink',
+        'note',
+        'any'
+      )
+    ),
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists meal_menu_items_category_sort_idx
+  on public.meal_menu_items (category, sort_order, label);
+
+alter table public.meal_menu_items enable row level security;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'meal_menu_items'
+      and policyname = 'meal_menu_items_select_authenticated'
+  ) then
+    create policy "meal_menu_items_select_authenticated"
+      on public.meal_menu_items for select
+      to authenticated
+      using (true);
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'meal_menu_items'
+      and policyname = 'meal_menu_items_insert_admin'
+  ) then
+    create policy "meal_menu_items_insert_admin"
+      on public.meal_menu_items for insert
+      to authenticated
+      with check (public.is_app_admin());
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'meal_menu_items'
+      and policyname = 'meal_menu_items_update_admin'
+  ) then
+    create policy "meal_menu_items_update_admin"
+      on public.meal_menu_items for update
+      to authenticated
+      using (public.is_app_admin())
+      with check (public.is_app_admin());
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'meal_menu_items'
+      and policyname = 'meal_menu_items_delete_admin'
+  ) then
+    create policy "meal_menu_items_delete_admin"
+      on public.meal_menu_items for delete
+      to authenticated
+      using (public.is_app_admin());
+  end if;
+end $$;
+
+-- Seed catalog (same rows as migrations/003_meal_menu_items.sql)
+insert into public.meal_menu_items (id, label, category, sort_order, created_at, updated_at)
+values
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01', 'Greengram dosa + Groundnut Chutney', 'breakfast', 10, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb02', 'Channa salad', 'breakfast', 20, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb03', 'Wheat upma with veggies', 'breakfast', 30, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb04', 'Millet semiya with Paneer / veggies', 'breakfast', 40, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb05', 'Green peas salad', 'breakfast', 50, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb06', 'Millet Idly + veg chutney / sambar', 'breakfast', 60, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb07', 'Millet Paniyaram + Guava leaf chutney', 'breakfast', 70, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb11', 'Soup: Beans, Corn, Broccoli', 'mid_meal', 110, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb12', 'Soup: Horsegram, Yellow Pumpkin', 'mid_meal', 120, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb13', 'Soup: Tomato, Moringa & pulses', 'mid_meal', 130, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb21', 'Ragi Kali + Keerai Curry / Chicken Curry', 'lunch', 210, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb22', 'Karuppukavuni rice Kanji + Curry leaf Thuvayal', 'lunch', 220, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb23', 'Millet rice + Bottle gourd kootu / poriyal', 'lunch', 230, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb24', 'Sambar rice & veggies', 'lunch', 240, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb25', 'Kambu Kali + fish curry', 'lunch', 250, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb26', 'Millet rice + Horsegram chutney', 'lunch', 260, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb27', 'Millet rice + Non veg curry', 'lunch', 270, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb31', 'Barley Kanji & Veggies', 'dinner', 310, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb32', 'Millet dosa + chow chow chutney', 'dinner', 320, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb33', 'Chapathi + Capsicum curry / Rajma curry', 'dinner', 330, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb34', 'Ragi roti + coconut chutney', 'dinner', 340, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb35', 'Red rice Puttu + Veg stew / coconut milk', 'dinner', 350, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb36', 'Adai dosa + Onion chutney', 'dinner', 360, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb37', 'Millet dosa + non veg curry', 'dinner', 370, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb41', 'Amla + mint', 'drink', 410, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb42', 'Cinnamon', 'drink', 420, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb43', 'Fennel', 'drink', 430, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb44', 'Orange Peel', 'drink', 440, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb45', 'Bay leaf clove', 'drink', 450, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb46', 'Cumin', 'drink', 460, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb47', 'Guava leaf', 'drink', 470, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb51', 'Fenugreek, lady''s finger, chia seeds', 'note', 510, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb52', '+ 1 boiled egg', 'note', 520, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb53', '+ 1 boiled egg + BTM', 'note', 530, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb54', '+ 2 Nos', 'note', 540, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb55', 'BTM — Buttermilk', 'note', 550, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z')
+on conflict (id) do nothing;
+
+-- Also available as supabase/migrations/003_meal_menu_items.sql
+
+-- ---------------------------------------------------------------------------
+-- Milestone: meal plan assignments with start date + duration (also migrations/004)
+-- ---------------------------------------------------------------------------
+create table if not exists public.meal_plan_assignments (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  chart_id uuid not null references public.meal_tip_charts (id) on delete restrict,
+  start_date date not null,
+  duration_value integer not null check (duration_value > 0),
+  duration_unit text not null check (duration_unit in ('day', 'month', 'year')),
+  end_date date not null,
+  assigned_by uuid references auth.users (id) on delete set null,
+  assigned_at timestamptz not null default now(),
+  is_active boolean not null default true,
+  constraint meal_plan_assignments_end_after_start check (end_date >= start_date)
+);
+
+create unique index if not exists meal_plan_assignments_one_active_per_user_idx
+  on public.meal_plan_assignments (user_id)
+  where is_active = true;
+
+create index if not exists meal_plan_assignments_user_id_idx
+  on public.meal_plan_assignments (user_id);
+
+create index if not exists meal_plan_assignments_chart_id_idx
+  on public.meal_plan_assignments (chart_id);
+
+create or replace function public.sync_profile_meal_tip_chart_from_assignment()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if tg_op = 'INSERT' then
+    if new.is_active then
+      update public.profiles
+      set meal_tip_chart_id = new.chart_id,
+          updated_at = now()
+      where id = new.user_id;
+    end if;
+    return new;
+  end if;
+
+  if tg_op = 'UPDATE' then
+    if new.is_active and not old.is_active then
+      update public.profiles
+      set meal_tip_chart_id = new.chart_id,
+          updated_at = now()
+      where id = new.user_id;
+    elsif not new.is_active and old.is_active then
+      update public.profiles
+      set meal_tip_chart_id = null,
+          updated_at = now()
+      where id = new.user_id
+        and meal_tip_chart_id is not distinct from old.chart_id;
+    elsif new.is_active and old.is_active and new.chart_id is distinct from old.chart_id then
+      update public.profiles
+      set meal_tip_chart_id = new.chart_id,
+          updated_at = now()
+      where id = new.user_id;
+    end if;
+    return new;
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists meal_plan_assignments_sync_profile_trg
+  on public.meal_plan_assignments;
+
+create trigger meal_plan_assignments_sync_profile_trg
+  after insert or update of is_active, chart_id
+  on public.meal_plan_assignments
+  for each row
+  execute function public.sync_profile_meal_tip_chart_from_assignment();
+
+alter table public.meal_plan_assignments enable row level security;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'meal_plan_assignments'
+      and policyname = 'meal_plan_assignments_select_own_or_admin'
+  ) then
+    create policy "meal_plan_assignments_select_own_or_admin"
+      on public.meal_plan_assignments for select
+      to authenticated
+      using (auth.uid() = user_id or public.is_app_admin());
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'meal_plan_assignments'
+      and policyname = 'meal_plan_assignments_insert_admin'
+  ) then
+    create policy "meal_plan_assignments_insert_admin"
+      on public.meal_plan_assignments for insert
+      to authenticated
+      with check (public.is_app_admin());
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'meal_plan_assignments'
+      and policyname = 'meal_plan_assignments_update_admin'
+  ) then
+    create policy "meal_plan_assignments_update_admin"
+      on public.meal_plan_assignments for update
+      to authenticated
+      using (public.is_app_admin())
+      with check (public.is_app_admin());
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'meal_plan_assignments'
+      and policyname = 'meal_plan_assignments_delete_admin'
+  ) then
+    create policy "meal_plan_assignments_delete_admin"
+      on public.meal_plan_assignments for delete
+      to authenticated
+      using (public.is_app_admin());
+  end if;
+end $$;
+
+-- Also available as supabase/migrations/004_meal_plan_assignments.sql
