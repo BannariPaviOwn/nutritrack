@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth/admin";
 import { calcBmi } from "@/lib/bmi";
 import { readStore } from "@/lib/local/db";
 import { isSupabaseConfigured } from "@/lib/mode";
+import { throwIfMissingRelation } from "@/lib/supabase/schema-error";
 import { createClient } from "@/lib/supabase/server";
 import type {
   BodyLog,
@@ -230,6 +231,7 @@ async function listPatientSummariesSupabase(): Promise<PatientSummary[]> {
         "Admin patient read blocked by RLS. Insert your email into public.app_admins (see migration 003).",
       );
     }
+    throwIfMissingRelation(firstError, "meal_tip_charts");
     throw new Error(firstError.message);
   }
 

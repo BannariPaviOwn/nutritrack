@@ -59,10 +59,11 @@ No project credentials are bundled. Create your own Supabase project, then:
    (profiles, weight/food/body/step logs, **daily_metrics**, **meal tip charts**, RLS, signup → profile trigger)  
    If you already applied an older schema, run migrations in order instead of re-running everything blindly:
    - `supabase/migrations/001_daily_metrics_and_food_prefs.sql`
-   - `supabase/migrations/002_meal_tip_charts.sql` (seeds the handwritten weekly template)
+   - `supabase/migrations/002_meal_tip_charts.sql` (`app_admins`, `meal_tip_charts`, `meal_tip_days` + default seed)
    - `supabase/migrations/003_admin_patient_access.sql` (admin roster + per-patient meal tip assign via RLS)
    - `supabase/migrations/004_meal_menu_items.sql` (admin menu catalog)
    - `supabase/migrations/005_meal_plan_assignments.sql` (assignment start/duration/end)
+   - `supabase/migrations/006_patient_health_intake.sql` (phone, health concerns, prior surgery/fracture)
 3. **Authentication → Providers → Email** enabled  
    For local testing, you can disable **Confirm email** so signup logs in immediately.
 4. **Project Settings → API** → copy **Project URL** and **anon public** key

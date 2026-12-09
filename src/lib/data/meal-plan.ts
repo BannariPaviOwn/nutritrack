@@ -15,6 +15,7 @@ import {
   buildDefaultMealTipDays,
 } from "@/lib/meal-plan/seed";
 import { isSupabaseConfigured } from "@/lib/mode";
+import { throwIfMissingRelation } from "@/lib/supabase/schema-error";
 import { createClient } from "@/lib/supabase/server";
 import type {
   MealPlanAssignment,
@@ -155,6 +156,7 @@ export async function listMealTipCharts(): Promise<MealTipChart[]> {
       .from("meal_tip_charts")
       .select("*")
       .order("title", { ascending: true });
+    throwIfMissingRelation(error, "meal_tip_charts");
     if (error) throw new Error(error.message);
     return (data ?? []) as MealTipChart[];
   }
@@ -175,6 +177,7 @@ export async function getMealTipChart(
       .select("*")
       .eq("id", chartId)
       .maybeSingle();
+    throwIfMissingRelation(error, "meal_tip_charts");
     if (error) throw new Error(error.message);
     if (!chart) return null;
 
@@ -182,6 +185,7 @@ export async function getMealTipChart(
       .from("meal_tip_days")
       .select("*")
       .eq("chart_id", chartId);
+    throwIfMissingRelation(daysError, "meal_tip_days");
     if (daysError) throw new Error(daysError.message);
 
     return withDays(chart as MealTipChart, (days ?? []) as MealTipDay[]);
@@ -205,6 +209,7 @@ export async function getActiveMealPlanAssignment(
       .eq("user_id", userId)
       .eq("is_active", true)
       .maybeSingle();
+    throwIfMissingRelation(error, "meal_plan_assignments");
     if (error) throw new Error(error.message);
     return (data as MealPlanAssignment | null) ?? null;
   }
@@ -259,6 +264,7 @@ async function resolvePatientChartIdSupabase(
     .select("id")
     .eq("is_default", true)
     .maybeSingle();
+  throwIfMissingRelation(error, "meal_tip_charts");
   if (error) throw new Error(error.message);
 
   chartId = defaultChart?.id ?? null;

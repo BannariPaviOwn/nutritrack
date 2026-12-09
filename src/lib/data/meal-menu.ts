@@ -12,6 +12,7 @@ import {
 } from "@/lib/meal-plan/menu-constants";
 import { buildDefaultMealMenuItems } from "@/lib/meal-plan/menu-seed";
 import { isSupabaseConfigured } from "@/lib/mode";
+import { throwIfMissingRelation } from "@/lib/supabase/schema-error";
 import { createClient } from "@/lib/supabase/server";
 import type { MealMenuItem } from "@/lib/types";
 
@@ -50,6 +51,7 @@ export async function listMealMenuItems(): Promise<MealMenuItem[]> {
       .select("*")
       .order("sort_order", { ascending: true })
       .order("label", { ascending: true });
+    throwIfMissingRelation(error, "meal_menu_items");
     if (error) throw new Error(error.message);
     const rows = (data ?? []) as MealMenuItem[];
     if (rows.length === 0) {

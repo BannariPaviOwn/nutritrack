@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { MealPlanView } from "@/components/MealPlanView";
+import { SchemaMigrationAlert } from "@/components/SchemaMigrationAlert";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { currentUserIsAdmin } from "@/lib/auth/admin";
 import { getCurrentUser } from "@/lib/auth/current-user";
@@ -13,17 +15,34 @@ import {
   formatDurationLabel,
   isAssignmentWindowActive,
 } from "@/lib/meal-plan/duration";
-import { redirect } from "next/navigation";
+import {
+  isSchemaMissingError,
+  type SchemaMissingError,
+} from "@/lib/supabase/schema-error";
+import type { MealPlanAssignment, MealTipChartWithDays } from "@/lib/types";
 
 export default async function MealPlanPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const [chart, isAdmin, assignment] = await Promise.all([
-    getPatientMealTipChart(),
-    currentUserIsAdmin(),
-    getActiveMealPlanAssignment(user.id),
-  ]);
+  let chart: MealTipChartWithDays | null = null;
+  let assignment: MealPlanAssignment | null = null;
+  let isAdmin = false;
+  let schemaError: SchemaMissingError | null = null;
+
+  try {
+    [chart, isAdmin, assignment] = await Promise.all([
+      getPatientMealTipChart(),
+      currentUserIsAdmin(),
+      getActiveMealPlanAssignment(user.id),
+    ]);
+  } catch (error) {
+    if (isSchemaMissingError(error)) {
+      schemaError = error;
+    } else {
+      throw error;
+    }
+  }
 
   const remaining = assignment
     ? daysRemainingInclusive(assignment.end_date)
@@ -51,7 +70,12 @@ export default async function MealPlanPage() {
         }
       />
 
-      {!chart ? (
+      {schemaError ? (
+        <SchemaMigrationAlert
+          table={schemaError.table}
+          detail={schemaError.message}
+        />
+      ) : !chart ? (
         <EmptyState>
           No meal tip chart yet. Ask your coach to publish one, or check back
           after the default template is loaded.

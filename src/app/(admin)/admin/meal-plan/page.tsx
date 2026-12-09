@@ -1,11 +1,28 @@
 import Link from "next/link";
+import { SchemaMigrationAlert } from "@/components/SchemaMigrationAlert";
 import { Alert, Card, EmptyState, PageHeader } from "@/components/ui";
 import { listMealTipCharts } from "@/lib/data/meal-plan";
 import { isSupabaseConfigured } from "@/lib/mode";
+import {
+  isSchemaMissingError,
+  type SchemaMissingError,
+} from "@/lib/supabase/schema-error";
+import type { MealTipChart } from "@/lib/types";
 
 export default async function AdminMealPlanListPage() {
-  const charts = await listMealTipCharts();
   const supabase = isSupabaseConfigured();
+  let charts: MealTipChart[] = [];
+  let schemaError: SchemaMissingError | null = null;
+
+  try {
+    charts = await listMealTipCharts();
+  } catch (error) {
+    if (isSchemaMissingError(error)) {
+      schemaError = error;
+    } else {
+      throw error;
+    }
+  }
 
   return (
     <div>
@@ -13,16 +30,25 @@ export default async function AdminMealPlanListPage() {
         title="Meal tip charts"
         subtitle="Build weekly charts with a drag-and-drop menu list. Patients see the assigned or default chart."
         action={
-          <Link
-            href="/admin/meal-plan/new"
-            className="inline-flex min-h-11 items-center rounded-xl bg-teal-700 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-800"
-          >
-            New chart
-          </Link>
+          schemaError ? null : (
+            <Link
+              href="/admin/meal-plan/new"
+              className="inline-flex min-h-11 items-center rounded-xl bg-teal-700 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-800"
+            >
+              New chart
+            </Link>
+          )
         }
       />
 
-      {supabase ? (
+      {schemaError ? (
+        <SchemaMigrationAlert
+          table={schemaError.table}
+          detail={schemaError.message}
+        />
+      ) : null}
+
+      {!schemaError && supabase ? (
         <Alert tone="success">
           Supabase mode: patients read charts via RLS. To edit charts, add your
           login email to <code className="text-xs">public.app_admins</code>{" "}
@@ -30,9 +56,11 @@ export default async function AdminMealPlanListPage() {
         </Alert>
       ) : null}
 
-      {charts.length === 0 ? (
+      {schemaError ? null : charts.length === 0 ? (
         <EmptyState className="mt-4">
-          No charts yet. Create one or run the seed migration.
+          No charts yet. Create one or run the seed migration (
+          <code className="text-xs">002_meal_tip_charts.sql</code> /{" "}
+          <code className="text-xs">schema.sql</code>).
         </EmptyState>
       ) : (
         <ul className="mt-4 space-y-3">
