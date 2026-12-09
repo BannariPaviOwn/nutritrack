@@ -41,7 +41,7 @@ Seeded from `data/templates/demo-store.json` and kept available in `data/store.j
 | Email | Password | Notes |
 | --- | --- | --- |
 | `demo@nutritrack.local` | `demo1234` | Sample patient with weight / sugar / food / measures / steps |
-| `coach@nutritrack.local` | `coach1234` | Sample coach — add to `ADMIN_EMAILS` so login lands on `/admin` (patient roster) instead of `/today` |
+| `coach@nutritrack.local` | `coach1234` | Sample doctor — put in `ADMIN_EMAILS` so login → `/admin` and patient onboarding is skipped |
 
 These emails **do not exist in Supabase Auth**. If the login footer shows **Storage: Supabase** (keys present / auto mode), `coach@` / `demo@` will fail. Either:
 
@@ -77,23 +77,36 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 # DATA_MODE=supabase
 ```
 
-6. For **admin meal-chart edits, patient roster, and per-patient meal tip assign** under RLS, insert the same admin email(s):
+6. **Add a doctor / admin** (do **not** use patient Sign up for clinic staff — they skip height/weight/food onboarding):
+
+   1. **Authentication → Users → Add user** (or Invite) with the doctor’s email + password  
+      (`handle_new_user` creates a minimal `profiles` row; leave height/weight/food likes empty)
+   2. **SQL Editor** — grant RLS admin rights:
 
 ```sql
-insert into public.app_admins (email) values ('you@example.com')
+-- Add doctor admin (email must match Auth user + ADMIN_EMAILS)
+insert into public.app_admins (email) values ('doctor@clinic.example')
 on conflict (email) do nothing;
 ```
 
-   Keep `ADMIN_EMAILS` in `.env.local` aligned with `app_admins` (UI gate vs RLS). No service-role key is required for admin patient reads or chart assignment after migration 003.
+   3. Put the same email in `.env.local`:
 
-7. Restart `npm run dev`
-8. **Sign up** a new user (e.g. your real email) → complete onboarding → log a day on **Calendar** / open **Meal tips**
+```env
+ADMIN_EMAILS=doctor@clinic.example
+```
+
+   4. Restart `npm run dev`, then log in → lands on **`/admin`** (patient roster), **not** `/onboarding`
+
+   Keep `ADMIN_EMAILS` aligned with `app_admins` (UI gate vs RLS). No service-role key is required for admin patient reads or chart assignment after migration 003.
+
+7. Restart `npm run dev` (if you only changed env / SQL already)
+8. **Patients:** **Sign up** a new user → complete onboarding (height, weight, food likes) → log a day on **Calendar** / open **Meal tips**
 9. Confirm in Supabase **Table Editor**:
-   - `auth.users` (or Authentication → Users)
-   - `profiles` (height, food_likes, **meal_tip_chart_id**, …)
-   - `daily_metrics` / `weight_logs` after a save
+   - `auth.users` (or Authentication → Users) — patient + doctor accounts
+   - `profiles` (patients have height/food_likes; doctors may leave those null)
+   - `daily_metrics` / `weight_logs` after a patient save
    - `meal_tip_charts` / `meal_tip_days` (default seed present)
-   - `app_admins` (your coach email, for chart writes + patient roster)
+   - `app_admins` (doctor email(s), for chart writes + patient roster)
 
 Login / Profile show **Storage: Supabase** when the cloud backend is active. If `DATA_MODE=supabase` but keys are missing, the UI shows a clear error and falls back to local JSON (credentials are never invented).
 
@@ -145,7 +158,7 @@ Do **not** commit real keys. The workflow fails clearly if secrets are missing (
 | --- | --- | --- |
 | `AUTH_SECRET` | Prod / local sessions | Signs local-mode session cookies |
 | `DATA_MODE` | No | `local`, `supabase`, or unset (auto) |
-| `ADMIN_EMAILS` | No | Emails treated as admin/doctor: login + `/` land on `/admin`; gate for `/admin` UI (align with `app_admins`) |
+| `ADMIN_EMAILS` | No | Doctor/admin emails: login + `/` → `/admin`; skip patient onboarding; gate for `/admin` UI (align with `app_admins`) |
 | `NEXT_PUBLIC_SUPABASE_URL` | For Supabase | Project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | For Supabase | Anon / publishable key |
 | `SUPABASE_URL` / `SUPABASE_ANON_KEY` | Keep-alive CI | Same values as above; used by GitHub Actions / `npm run keepalive:supabase` (not committed) |
@@ -155,7 +168,7 @@ Do **not** commit real keys. The workflow fails clearly if secrets are missing (
 | Route | Purpose |
 | --- | --- |
 | `/login`, `/signup` | Auth (signup requires gender); local mode offers demo fill; signed-in users redirect to `/admin` or `/today` by `ADMIN_EMAILS` |
-| `/onboarding` | Progress for gender, height, weight, food likes (measures optional) |
+| `/onboarding` | Patient-only: gender, height, weight, food likes (measures optional). Admins in `ADMIN_EMAILS` redirect to `/admin` |
 | `/today` | Dashboard + quick actions (metrics / meal / weight) |
 | `/calendar` | Month grid → tap day → log weight, height, sugar, BMI |
 | `/food` | Log meals |
@@ -189,7 +202,8 @@ npm run keepalive:supabase  # Free-tier keep-alive ping (needs Supabase URL + an
 - `data/templates/demo-store.json` is tracked (demo seed only)
 - Prefer Supabase for production / user data; keep local mode for offline demo
 - Free-tier Supabase pauses after ~7 idle days — enable the keep-alive Action/secrets or upgrade to Pro (see above)
-- Existing local users without food likes / starting weight are prompted on `/onboarding`
+- Existing local **patients** without food likes / starting weight are prompted on `/onboarding`; emails in `ADMIN_EMAILS` (e.g. `coach@nutritrack.local`) never enter that funnel
+- Doctors/admins are provisioned in Supabase Auth + `app_admins` + `ADMIN_EMAILS` — not via patient Sign up (see step 6 above)
 - A local account (e.g. previously signed up under `DATA_MODE=local`) does **not** automatically exist in Supabase — sign up again after connecting keys
 - **Wrong email or password** with **Storage: Supabase** while typing `*@nutritrack.local` → those demos are local-only; use Sign up or `DATA_MODE=local` (see Demo accounts above)
 - `ADMIN_EMAILS` must be `KEY=value` (e.g. `ADMIN_EMAILS=you@example.com`). A missing `=` means the UI admin gate never matches your email

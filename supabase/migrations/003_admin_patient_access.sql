@@ -1,6 +1,7 @@
--- Admin (coach) access to all patients + assign meal tip charts via RLS.
+-- Admin (doctor/coach) access to all patients + assign meal tip charts via RLS.
 -- Requires public.is_app_admin() from migration 002 (email in public.app_admins).
--- Keep ADMIN_EMAILS env in sync with app_admins for /admin UI gate.
+-- Keep ADMIN_EMAILS env in sync with app_admins for /admin UI gate + skip patient onboarding.
+-- Provision doctors via Supabase Auth dashboard (not patient signup); see migration 002 comments.
 
 -- ---------------------------------------------------------------------------
 -- Profiles: admins can list every patient and update assignments (e.g. meal tip)

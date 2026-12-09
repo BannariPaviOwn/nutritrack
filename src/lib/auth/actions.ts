@@ -79,7 +79,7 @@ export async function signupAction(
       if (profileError) return { error: profileError.message };
     }
 
-    // Main layout sends incomplete profiles to /onboarding.
+    // Patients with incomplete profiles go to /onboarding; admins → /admin.
     redirect(postAuthHomePath(email));
   }
 

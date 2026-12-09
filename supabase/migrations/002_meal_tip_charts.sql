@@ -299,6 +299,14 @@ values
   )
 on conflict (id) do nothing;
 
--- After deploy: insert your ADMIN_EMAILS into app_admins so chart edits work under RLS, e.g.
---   insert into public.app_admins (email) values ('you@example.com')
+-- ---------------------------------------------------------------------------
+-- Add a doctor / admin (clinic staff — not patient signup)
+-- ---------------------------------------------------------------------------
+-- 1. Authentication → Users → Add user (or Invite) with the doctor's email
+-- 2. Align .env ADMIN_EMAILS with that email (UI gate + skip onboarding)
+-- 3. Insert here so RLS is_app_admin() allows roster / chart writes:
+--
+--   insert into public.app_admins (email) values ('doctor@clinic.example')
 --   on conflict (email) do nothing;
+--
+-- Doctors do not need height, weight, or food likes on profiles.

@@ -1,6 +1,7 @@
 import { MeasuresForm } from "@/components/MeasuresForm";
 import { OnboardingBasicsForm } from "@/components/OnboardingBasicsForm";
 import { Alert, Card, PageHeader } from "@/components/ui";
+import { isAdminEmail } from "@/lib/auth/admin-emails";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { getBodyForDate } from "@/lib/data/body";
 import { getOnboardingStatus } from "@/lib/data/onboarding";
@@ -50,6 +51,9 @@ function ProgressSteps({
 export default async function OnboardingPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+
+  // Doctors skip patient setup (height, weight, food likes) → admin roster.
+  if (isAdminEmail(user.email)) redirect("/admin");
 
   const status = await getOnboardingStatus();
   if (status.complete) redirect("/today");

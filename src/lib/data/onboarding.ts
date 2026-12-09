@@ -1,5 +1,6 @@
 "use server";
 
+import { isAdminEmail } from "@/lib/auth/admin-emails";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { listBodyLogs } from "@/lib/data/body";
 import { getProfile } from "@/lib/data/profiles";
@@ -26,9 +27,20 @@ function isCompleteBodyLog(log: {
   );
 }
 
+/** Admins/doctors skip patient height/weight/food onboarding. */
+const ADMIN_ONBOARDING_SKIP: OnboardingStatus = {
+  complete: true,
+  hasCompleteMeasures: true,
+  hasHeight: true,
+  hasGender: true,
+  hasWeight: true,
+  hasFoodLikes: true,
+};
+
 /**
  * First-time setup: gender, height, starting weight, and food preferences.
  * Body circumference measures remain optional (still offered on onboarding).
+ * Doctors listed in ADMIN_EMAILS are treated as complete (no patient funnel).
  */
 export async function getOnboardingStatus(): Promise<OnboardingStatus> {
   const user = await getCurrentUser();
@@ -41,6 +53,10 @@ export async function getOnboardingStatus(): Promise<OnboardingStatus> {
       hasWeight: false,
       hasFoodLikes: false,
     };
+  }
+
+  if (isAdminEmail(user.email)) {
+    return ADMIN_ONBOARDING_SKIP;
   }
 
   const [profile, logs] = await Promise.all([getProfile(), listBodyLogs(400)]);
