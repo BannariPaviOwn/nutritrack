@@ -68,11 +68,12 @@ No project credentials are bundled. Create your own Supabase project, then:
    - `supabase/migrations/007_meal_menu_recipes.sql` (menu item description / ingredients / how-to-cook)
    - `supabase/migrations/008_patients_table.sql` (dedicated `patients` table; admins stay out of the patient roster)
 3. **Authentication → Providers → Email** enabled
-   - **Turn off “Confirm email”** (Providers → Email) so **Create account** can sign the patient in immediately (server uses a random secret password the user never sees; no signup email gate)
+   - **Preferred (silent Create account):** copy the **service_role** key (Project Settings → API) into `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` (server-only — never `NEXT_PUBLIC_`). Signup then uses `auth.admin.createUser` with `email_confirm: true` and **does not send** a confirmation email, so free-tier email rate limits are not hit on Create account.
+   - **Alternative without service role:** **Turn off “Confirm email”** (Providers → Email) so anon `signUp` can return a session without emailing. If Confirm email stays ON and there is no service role key, Create account can fail with email rate-limit errors.
    - **URL Configuration:** set **Site URL** to your app origin (e.g. `http://localhost:3000`) and add `http://localhost:3000/auth/callback` (plus production callback) under **Redirect URLs** — needed for **return login** magic links only
-   - Patients: **Sign up** = instant Auth user + `patients` row + session; **Login** = **Email me a login link** (`signInWithOtp`, does not create users)
+   - Patients: **Sign up** = instant Auth user + `patients` row + session (**no** `signInWithOtp` / no signup email); **Login** = **Email me a login link** (`signInWithOtp`, does not create users)
    - Doctors keep **password** login (dashboard-provisioned Auth users)
-4. **Project Settings → API** → copy **Project URL** and **anon public** key
+4. **Project Settings → API** → copy **Project URL**, **anon public** key, and (recommended) **service_role** key
 5. Put them in `.env.local`:
 
 ```env
@@ -80,6 +81,8 @@ AUTH_SECRET=your-long-random-secret
 ADMIN_EMAILS=you@example.com
 NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+# Server-only — silent patient Create account (no confirmation email):
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 # Optional explicit force:
 # DATA_MODE=supabase
 ```
@@ -104,10 +107,10 @@ ADMIN_EMAILS=doctor@clinic.example
 
    4. Restart `npm run dev`, then log in → lands on **`/admin`** (patient roster), **not** `/onboarding`
 
-   Keep `ADMIN_EMAILS` aligned with `app_admins` (UI gate vs RLS). No service-role key is required for admin patient reads or chart assignment after migration 003.
+   Keep `ADMIN_EMAILS` aligned with `app_admins` (UI gate vs RLS). No service-role key is required for admin patient reads or chart assignment after migration 003; the service role is only used for silent patient Create account (optional but recommended).
 
 7. Restart `npm run dev` (if you only changed env / SQL already)
-8. **Patients:** **Sign up** (name, email, phone, gender — **no password**, no “check your email”) → continue straight to onboarding (height, weight, food likes, health concerns, prior surgery/fracture) → log a day on **Calendar** / open **Meal tips**. Later visits: **Email me a login link** on `/login` only (not used for Create account).
+8. **Patients:** **Sign up** (name, email, phone, gender — **no password**, no “check your email”) → continue straight to onboarding (height, weight, food likes, health concerns, prior surgery/fracture) → log a day on **Calendar** / open **Meal tips**. With `SUPABASE_SERVICE_ROLE_KEY`, Create account never sends Auth mail; without it, keep **Confirm email** off. Later visits: **Email me a login link** on `/login` only (not used for Create account).
 9. Confirm in Supabase **Table Editor**:
    - `auth.users` (or Authentication → Users) — patient + doctor accounts
    - `patients` (clinic patient rows after migration `008`; signup fills name/gender/phone — doctors should **not** appear here)

@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { createClient as createSupabaseJsClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 
 function requireSupabaseEnv(): { url: string; anonKey: string } {
@@ -10,6 +11,11 @@ function requireSupabaseEnv(): { url: string; anonKey: string } {
     );
   }
   return { url, anonKey };
+}
+
+/** True when SUPABASE_SERVICE_ROLE_KEY is set (server-only; never NEXT_PUBLIC). */
+export function hasServiceRoleKey(): boolean {
+  return Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY?.trim());
 }
 
 export async function createClient() {
@@ -36,4 +42,21 @@ export async function createClient() {
       },
     },
   );
+}
+
+/**
+ * Admin Auth client (service role). Server-only — never import into client
+ * components. Used for silent patient create (no confirmation email).
+ * Returns null when SUPABASE_SERVICE_ROLE_KEY is unset.
+ */
+export function createServiceRoleClient() {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!key) return null;
+  const { url } = requireSupabaseEnv();
+  return createSupabaseJsClient(url, key, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  });
 }

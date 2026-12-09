@@ -16,7 +16,10 @@ import {
 } from "@/lib/health-concerns";
 import { StoreWriteError, updateStore } from "@/lib/local/db";
 import { isSupabaseConfigured } from "@/lib/mode";
-import { createClient } from "@/lib/supabase/server";
+import {
+  createClient,
+  createServiceRoleClient,
+} from "@/lib/supabase/server";
 import { randomBytes, randomUUID } from "crypto";
 import type { User } from "@supabase/supabase-js";
 
@@ -38,9 +41,13 @@ export type AuthState = {
   success?: string;
 };
 
-function friendlyAuthError(message: string): string {
+const RATE_LIMIT_SIGNUP_HINT =
+  "Supabase is rate-limiting confirmation emails. For silent Create account: add SUPABASE_SERVICE_ROLE_KEY (server-only) to .env.local, or turn off “Confirm email” under Authentication → Providers → Email. Magic-link emails are only for Login.";
+
+function friendlyAuthError(message: string, context: "signup" | "login" = "login"): string {
   const msg = message.toLowerCase();
   if (msg.includes("rate limit") || msg.includes("email rate limit")) {
+    if (context === "signup") return RATE_LIMIT_SIGNUP_HINT;
     return "Too many emails sent just now. Wait about a minute, then try again.";
   }
   if (msg.includes("already registered") || msg.includes("already been registered")) {
@@ -144,33 +151,62 @@ export async function signupAction(
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
     // Instant passwordless signup: random secret password the patient never sees.
-    // Requires Supabase Auth → Email → “Confirm email” OFF so signUp returns a session.
+    // Prefer admin.createUser (no email) when SUPABASE_SERVICE_ROLE_KEY is set.
+    // Fallback: anon signUp — requires Confirm email OFF to avoid rate limits / email gate.
     // name/gender/phone go into user_metadata → handle_new_user → patients.
+    // Never call signInWithOtp here — magic links are login-only.
     const password = randomAuthPassword();
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { name: displayName, gender, phone },
-      },
-    });
-    if (error) {
-      return { error: friendlyAuthError(error.message) };
-    }
+    const meta = { name: displayName, gender, phone };
+    let user: User | null = null;
 
-    let user = data.user;
-    if (!data.session) {
-      // Confirm-email still enabled: try immediate sign-in (works only if confirm is off
-      // or auto-confirm is configured). Otherwise tell the clinic what to change.
+    const admin = createServiceRoleClient();
+    if (admin) {
+      const { data: created, error: createError } =
+        await admin.auth.admin.createUser({
+          email,
+          password,
+          email_confirm: true,
+          user_metadata: meta,
+        });
+      if (createError) {
+        return { error: friendlyAuthError(createError.message, "signup") };
+      }
+      user = created.user;
+
+      // Establish cookie session with the anon SSR client (no email).
       const { data: signedIn, error: signInError } =
         await supabase.auth.signInWithPassword({ email, password });
       if (signInError || !signedIn.session) {
         return {
           error:
-            "Account may have been created, but Supabase still requires email confirmation. In Authentication → Providers → Email, turn off “Confirm email”, then open Login and use “Email me a login link”.",
+            "Account was created, but signing in failed. Open Login and use “Email me a login link”.",
         };
       }
       user = signedIn.user;
+    } else {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: meta },
+      });
+      if (error) {
+        return { error: friendlyAuthError(error.message, "signup") };
+      }
+
+      user = data.user;
+      if (!data.session) {
+        // Confirm-email still enabled: try immediate sign-in (works only if confirm is off
+        // or auto-confirm is configured). Otherwise tell the clinic what to change.
+        const { data: signedIn, error: signInError } =
+          await supabase.auth.signInWithPassword({ email, password });
+        if (signInError || !signedIn.session) {
+          return {
+            error:
+              "Account may have been created, but Supabase still requires email confirmation. In Authentication → Providers → Email, turn off “Confirm email”, then open Login and use “Email me a login link”. Or set SUPABASE_SERVICE_ROLE_KEY for silent create (no email).",
+          };
+        }
+        user = signedIn.user;
+      }
     }
 
     if (user) {
