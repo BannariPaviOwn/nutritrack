@@ -17,7 +17,8 @@ import {
 import { StoreWriteError, updateStore } from "@/lib/local/db";
 import { isSupabaseConfigured } from "@/lib/mode";
 import { createClient } from "@/lib/supabase/server";
-import { randomUUID } from "crypto";
+import { randomBytes, randomUUID } from "crypto";
+import type { User } from "@supabase/supabase-js";
 
 const signupSchema = z.object({
   email: z.string().email(),
@@ -43,12 +44,53 @@ function friendlyAuthError(message: string): string {
     return "Too many emails sent just now. Wait about a minute, then try again.";
   }
   if (msg.includes("already registered") || msg.includes("already been registered")) {
-    return "An account with this email already exists. Try logging in with a magic link.";
+    return "An account with this email already exists. On Login, use “Email me a login link”.";
   }
   if (msg.includes("signups not allowed") || msg.includes("signup is disabled")) {
     return "New signups are disabled in Supabase Auth. Ask the clinic to enable email signups.";
   }
   return message;
+}
+
+/** Hidden Auth password for passwordless patients — never shown or stored by the app. */
+function randomAuthPassword(): string {
+  return randomBytes(32).toString("base64url");
+}
+
+async function ensurePatientRow(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  user: User,
+  details: { name: string; gender: "male" | "female"; phone: string },
+): Promise<void> {
+  const email = user.email ?? "";
+  if (!email || isAdminEmail(email)) return;
+
+  const { error: patientError } = await supabase.from("patients").upsert(
+    {
+      id: user.id,
+      email,
+      name: details.name,
+      gender: details.gender,
+      phone: details.phone,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "id" },
+  );
+
+  // Older DBs without patients: keep slim profiles identity in sync.
+  if (patientError) {
+    await supabase.from("profiles").upsert(
+      {
+        id: user.id,
+        email,
+        name: details.name,
+        gender: details.gender,
+        phone: details.phone,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "id" },
+    );
+  }
 }
 
 async function appOrigin(): Promise<string> {
@@ -101,14 +143,14 @@ export async function signupAction(
 
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
-    const origin = await appOrigin();
-    // Passwordless patient signup: magic link creates the Auth user on click.
+    // Instant passwordless signup: random secret password the patient never sees.
+    // Requires Supabase Auth → Email → “Confirm email” OFF so signUp returns a session.
     // name/gender/phone go into user_metadata → handle_new_user → patients.
-    const { error } = await supabase.auth.signInWithOtp({
+    const password = randomAuthPassword();
+    const { data, error } = await supabase.auth.signUp({
       email,
+      password,
       options: {
-        shouldCreateUser: true,
-        emailRedirectTo: magicLinkRedirectTo(origin),
         data: { name: displayName, gender, phone },
       },
     });
@@ -116,10 +158,30 @@ export async function signupAction(
       return { error: friendlyAuthError(error.message) };
     }
 
-    return {
-      success:
-        "Check your email for a link to finish creating your account. After you open it, you'll continue to onboarding.",
-    };
+    let user = data.user;
+    if (!data.session) {
+      // Confirm-email still enabled: try immediate sign-in (works only if confirm is off
+      // or auto-confirm is configured). Otherwise tell the clinic what to change.
+      const { data: signedIn, error: signInError } =
+        await supabase.auth.signInWithPassword({ email, password });
+      if (signInError || !signedIn.session) {
+        return {
+          error:
+            "Account may have been created, but Supabase still requires email confirmation. In Authentication → Providers → Email, turn off “Confirm email”, then open Login and use “Email me a login link”.",
+        };
+      }
+      user = signedIn.user;
+    }
+
+    if (user) {
+      await ensurePatientRow(supabase, user, {
+        name: displayName,
+        gender,
+        phone,
+      });
+    }
+
+    redirect(postAuthHomePath(email));
   }
 
   // Local JSON mode: no email delivery — create the patient and sign in immediately.
@@ -306,7 +368,7 @@ async function loginWithPassword(
       if (msg.includes("email not confirmed")) {
         return {
           error:
-            "Confirm your email before logging in (check inbox for the magic link), or adjust email confirmations in Supabase Auth for testing.",
+            "This account still needs email confirmation in Supabase. Patients: use “Email me a login link”. Clinic: turn off “Confirm email” under Authentication → Providers → Email for instant signup.",
         };
       }
       return { error: friendlyAuthError(error.message) };

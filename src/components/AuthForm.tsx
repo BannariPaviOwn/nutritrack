@@ -105,8 +105,15 @@ export function AuthForm({
             </p>
           </fieldset>
           <p className="rounded-xl border border-teal-200/80 bg-teal-50/70 px-3 py-2 text-xs leading-relaxed text-teal-950">
-            No password needed. We&apos;ll email you a secure link to finish
-            creating your account.
+            No password needed. Your account is created as soon as you submit —
+            you&apos;ll continue to setup next. Coming back later? Use{" "}
+            <Link
+              href="/login"
+              className="font-semibold text-teal-900 underline-offset-2 hover:underline"
+            >
+              Log in
+            </Link>{" "}
+            and request an email login link.
           </p>
         </>
       ) : null}
@@ -116,10 +123,21 @@ export function AuthForm({
 
       {mode === "signup" ? (
         <Button type="submit" disabled={pending} className="w-full">
-          {pending ? "Please wait…" : "Email me a signup link"}
+          {pending ? "Creating account…" : "Create account"}
         </Button>
       ) : (
         <>
+          <p className="rounded-xl border border-teal-200/80 bg-teal-50/70 px-3 py-2 text-xs leading-relaxed text-teal-950">
+            Already signed up? We email a one-time login link (no password). New
+            here?{" "}
+            <Link
+              href="/signup"
+              className="font-semibold text-teal-900 underline-offset-2 hover:underline"
+            >
+              Create an account
+            </Link>{" "}
+            — instant, no email wait.
+          </p>
           <Button
             type="submit"
             name="intent"
@@ -143,8 +161,8 @@ export function AuthForm({
               <div className="mt-3 space-y-3">
                 <p className="text-xs leading-relaxed text-slate-600">
                   Doctors and admins use the password set when the clinic
-                  provisioned their Supabase Auth user. New patients should use
-                  the email link above.
+                  provisioned their Supabase Auth user. Returning patients use
+                  the email login link above.
                 </p>
                 <div>
                   <Label htmlFor="password">Password</Label>

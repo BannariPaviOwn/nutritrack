@@ -24,7 +24,7 @@ export default async function LoginPage({
         <h1 className="text-xl font-semibold text-slate-900">Welcome back</h1>
         <p className="mt-1 text-sm text-slate-600">
           {mode === "supabase"
-            ? "Patients: email yourself a login link (no password). Doctors: use clinic staff password login."
+            ? "Returning patients: email yourself a login link (no password). New patients create an account instantly on Sign up. Doctors: clinic staff password login."
             : "Patients sign in by email (no password). Demo / clinic accounts can still use a password."}
         </p>
       </div>

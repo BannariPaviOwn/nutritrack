@@ -3,7 +3,8 @@ import { isAdminEmail, postAuthHomePath } from "@/lib/auth/admin-emails";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Supabase magic-link / email OTP landing route.
+ * Supabase return-login magic-link / email OTP landing route.
+ * (Create account is instant and does not use this path.)
  * Exchanges ?code= for a session, then ensures clinic patient row exists.
  */
 export async function GET(request: Request) {

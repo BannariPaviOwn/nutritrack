@@ -30,9 +30,10 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-1. Create an account on **Sign up** (no password — local mode signs you in immediately; Supabase emails a magic link), **or** on Login expand clinic staff / password and tap **Fill demo login**
+1. Create an account on **Sign up** (no password — account is created immediately in local and Supabase modes), **or** on Login expand clinic staff / password and tap **Fill demo login**
 2. Complete setup: **height**, **current weight**, **food likes** (body measures optional)
 3. Use bottom nav / Today quick actions: **Calendar**, **Food**, **Weight**, **Profile**
+4. Later visits (Supabase): on **Login**, use **Email me a login link** (magic link is for return login only — not signup)
 
 ### Demo accounts (local JSON only)
 
@@ -66,11 +67,11 @@ No project credentials are bundled. Create your own Supabase project, then:
    - `supabase/migrations/006_patient_health_intake.sql` (phone, health concerns, prior surgery/fracture)
    - `supabase/migrations/007_meal_menu_recipes.sql` (menu item description / ingredients / how-to-cook)
    - `supabase/migrations/008_patients_table.sql` (dedicated `patients` table; admins stay out of the patient roster)
-3. **Authentication → Providers → Email** enabled (magic links / email OTP are on by default)
-   - **URL Configuration:** set **Site URL** to your app origin (e.g. `http://localhost:3000`) and add `http://localhost:3000/auth/callback` (plus production callback) under **Redirect URLs**
-   - Patients sign up / sign in with **magic link** (`signInWithOtp`) — no password on Create account
+3. **Authentication → Providers → Email** enabled
+   - **Turn off “Confirm email”** (Providers → Email) so **Create account** can sign the patient in immediately (server uses a random secret password the user never sees; no signup email gate)
+   - **URL Configuration:** set **Site URL** to your app origin (e.g. `http://localhost:3000`) and add `http://localhost:3000/auth/callback` (plus production callback) under **Redirect URLs** — needed for **return login** magic links only
+   - Patients: **Sign up** = instant Auth user + `patients` row + session; **Login** = **Email me a login link** (`signInWithOtp`, does not create users)
    - Doctors keep **password** login (dashboard-provisioned Auth users)
-   - Confirm-email quirks: with magic link, the link itself confirms the user. Prefer fixing redirect URLs over disabling confirmations.
 4. **Project Settings → API** → copy **Project URL** and **anon public** key
 5. Put them in `.env.local`:
 
@@ -106,7 +107,7 @@ ADMIN_EMAILS=doctor@clinic.example
    Keep `ADMIN_EMAILS` aligned with `app_admins` (UI gate vs RLS). No service-role key is required for admin patient reads or chart assignment after migration 003.
 
 7. Restart `npm run dev` (if you only changed env / SQL already)
-8. **Patients:** **Sign up** (name, email, phone, gender — **no password**) → open the email magic link → complete onboarding (height, weight, food likes, health concerns, prior surgery/fracture) → log a day on **Calendar** / open **Meal tips**. Later visits: **Email me a login link** on `/login`.
+8. **Patients:** **Sign up** (name, email, phone, gender — **no password**, no “check your email”) → continue straight to onboarding (height, weight, food likes, health concerns, prior surgery/fracture) → log a day on **Calendar** / open **Meal tips**. Later visits: **Email me a login link** on `/login` only (not used for Create account).
 9. Confirm in Supabase **Table Editor**:
    - `auth.users` (or Authentication → Users) — patient + doctor accounts
    - `patients` (clinic patient rows after migration `008`; signup fills name/gender/phone — doctors should **not** appear here)
@@ -176,8 +177,8 @@ Do **not** commit real keys. The workflow fails clearly if secrets are missing (
 
 | Route | Purpose |
 | --- | --- |
-| `/login`, `/signup` | Auth: patient signup/login via email magic link (no password); clinic staff password login on `/login`; local mode offers demo fill; signed-in users redirect to `/admin` or `/today` by `ADMIN_EMAILS` |
-| `/auth/callback` | Supabase magic-link code exchange → session + ensure `patients` row |
+| `/login`, `/signup` | Auth: patient **Sign up** creates the account immediately (no password); return login via email magic link on `/login`; clinic staff password login on `/login`; local mode offers demo fill; signed-in users redirect to `/admin` or `/today` by `ADMIN_EMAILS` |
+| `/auth/callback` | Supabase return-login magic-link code exchange → session + ensure `patients` row |
 | `/onboarding` | Patient-only: (1) gender, height, weight, food likes; (2) health concerns + prior fracture/surgery + comments. Measures optional. Admins in `ADMIN_EMAILS` redirect to `/admin` |
 | `/today` | Dashboard + quick actions (metrics / meal / weight) |
 | `/calendar` | Month grid → tap day → log weight, height, sugar, BMI |
