@@ -128,7 +128,7 @@ export type MetricsActionState = { error?: string; success?: string };
 
 /**
  * Upsert daily weight / height / sugar for a date.
- * Also syncs weight into weight_logs and height into profiles when provided.
+ * Also syncs weight into weight_logs and height into patients when provided.
  */
 export async function upsertDailyMetricsAction(
   _prev: MetricsActionState,
@@ -188,7 +188,7 @@ export async function upsertDailyMetricsAction(
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
     const { data } = await supabase
-      .from("profiles")
+      .from("patients")
       .select("height_cm")
       .eq("id", user.id)
       .maybeSingle();
@@ -196,7 +196,7 @@ export async function upsertDailyMetricsAction(
   } else {
     const store = await readStore();
     profileHeight =
-      store.profiles.find((p) => p.id === user.id)?.height_cm ?? null;
+      store.patients.find((p) => p.id === user.id)?.height_cm ?? null;
   }
 
   const existing = await getDailyMetricForDate(logged_on);
@@ -279,7 +279,7 @@ export async function upsertDailyMetricsAction(
       height_unit: heightUnit,
     };
     if (height_cm != null) profilePatch.height_cm = height_cm;
-    await supabase.from("profiles").update(profilePatch).eq("id", user.id);
+    await supabase.from("patients").update(profilePatch).eq("id", user.id);
   } else {
     try {
       await updateStore((store) => {
@@ -310,7 +310,7 @@ export async function upsertDailyMetricsAction(
           }
         }
 
-        const profile = store.profiles.find((p) => p.id === user.id);
+        const profile = store.patients.find((p) => p.id === user.id);
         if (profile) {
           profile.weight_unit = weightUnit;
           profile.height_unit = heightUnit;

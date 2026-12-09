@@ -109,7 +109,7 @@ async function persistProfilePatch(
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
     const { error } = await supabase
-      .from("profiles")
+      .from("patients")
       .update(payload)
       .eq("id", userId);
     if (error) return { error: error.message };
@@ -118,8 +118,8 @@ async function persistProfilePatch(
 
   try {
     await updateStore((store) => {
-      const profile = store.profiles.find((p) => p.id === userId);
-      if (!profile) throw new Error("Profile not found");
+      const profile = store.patients.find((p) => p.id === userId);
+      if (!profile) throw new Error("Patient profile not found");
       Object.assign(profile, payload);
       if (typeof payload.name === "string") {
         const localUser = store.users.find((u) => u.id === userId);
@@ -205,7 +205,7 @@ export async function getProfile(): Promise<Profile | null> {
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
     const { data, error } = await supabase
-      .from("profiles")
+      .from("patients")
       .select("*")
       .eq("id", user.id)
       .maybeSingle();
@@ -215,7 +215,7 @@ export async function getProfile(): Promise<Profile | null> {
   }
 
   const store = await readStore();
-  const profile = store.profiles.find((p) => p.id === user.id) ?? null;
+  const profile = store.patients.find((p) => p.id === user.id) ?? null;
   if (!profile) return null;
   return withUnitDefaults(profile);
 }

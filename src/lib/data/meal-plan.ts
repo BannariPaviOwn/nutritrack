@@ -128,7 +128,7 @@ async function resolvePatientChartIdLocal(userId: string): Promise<string | null
     );
     if (fromAssignment) return fromAssignment.id;
   }
-  const profile = store.profiles.find((p) => p.id === userId);
+  const profile = store.patients.find((p) => p.id === userId);
   if (profile?.meal_tip_chart_id) {
     const assigned = store.meal_tip_charts.find(
       (c) => c.id === profile.meal_tip_chart_id,
@@ -241,13 +241,13 @@ async function resolvePatientChartIdSupabase(
     if (assigned?.id) return assigned.id;
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
+  const { data: patient } = await supabase
+    .from("patients")
     .select("meal_tip_chart_id")
     .eq("id", userId)
     .maybeSingle();
 
-  chartId = (profile as { meal_tip_chart_id?: string | null } | null)
+  chartId = (patient as { meal_tip_chart_id?: string | null } | null)
     ?.meal_tip_chart_id ?? null;
 
   if (chartId) {
@@ -586,7 +586,7 @@ export async function deleteMealTipChartAction(
         store.meal_tip_days = store.meal_tip_days.filter(
           (d) => d.chart_id !== chartId,
         );
-        for (const p of store.profiles) {
+        for (const p of store.patients) {
           if (p.meal_tip_chart_id === chartId) p.meal_tip_chart_id = null;
         }
         store.meal_plan_assignments = store.meal_plan_assignments.filter(
@@ -658,7 +658,7 @@ export async function assignMealTipChartAction(
         if (error) return { error: adminRlsHint(error.message, error.code) };
       } else {
         await updateStore((store) => {
-          const profile = store.profiles.find((p) => p.id === userId);
+          const profile = store.patients.find((p) => p.id === userId);
           if (!profile) throw new Error("Patient not found");
           for (const a of store.meal_plan_assignments) {
             if (a.user_id === userId && a.is_active) a.is_active = false;
@@ -713,7 +713,7 @@ export async function assignMealTipChartAction(
       if (error) return { error: adminRlsHint(error.message, error.code) };
     } else {
       await updateStore((store) => {
-        const profile = store.profiles.find((p) => p.id === userId);
+        const profile = store.patients.find((p) => p.id === userId);
         if (!profile) throw new Error("Patient not found");
         if (!store.meal_tip_charts.some((c) => c.id === chartId)) {
           throw new Error("Chart not found");

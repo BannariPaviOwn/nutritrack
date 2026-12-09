@@ -20,11 +20,54 @@ export default async function ProfilePage() {
   ]);
   const backend = getDataBackendStatus();
 
+  // Doctors/admins are Auth + app_admins only — no public.patients row.
+  if (isAdmin && !profile) {
+    return (
+      <div>
+        <PageHeader
+          title="Profile"
+          subtitle={`${user.name} · ${user.email}`}
+        />
+        <Card className="space-y-3">
+          <p className="text-sm text-slate-600">
+            Clinic staff accounts are not stored in the patients table. Your
+            email is listed in <span className="font-medium">ADMIN_EMAILS</span>.
+          </p>
+          <Link
+            href="/admin"
+            className="inline-flex w-full items-center justify-center rounded-xl bg-teal-700 px-4 py-3.5 text-base font-semibold text-white hover:bg-teal-800"
+          >
+            Patient reports
+          </Link>
+          <Link
+            href="/admin/meal-plan"
+            className="inline-flex w-full items-center justify-center rounded-xl bg-teal-50 px-4 py-3.5 text-base font-semibold text-teal-900 ring-1 ring-teal-200 hover:bg-teal-100"
+          >
+            Edit meal tip charts
+          </Link>
+        </Card>
+        <Card className="mt-4 space-y-3">
+          <p className="text-sm font-semibold text-slate-900">Data storage</p>
+          <p className="text-sm text-slate-600">
+            Active backend:{" "}
+            <span className="font-semibold text-slate-800">{backend.label}</span>
+          </p>
+          <DataModeBanner />
+          <form action={logoutAction}>
+            <Button type="submit" variant="secondary" className="w-full">
+              Log out
+            </Button>
+          </form>
+        </Card>
+      </div>
+    );
+  }
+
   if (!profile) {
     return (
       <div>
         <PageHeader title="Profile" />
-        <Alert>Profile not found. Try signing out and back in.</Alert>
+        <Alert>Patient profile not found. Try signing out and back in.</Alert>
       </div>
     );
   }

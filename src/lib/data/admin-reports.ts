@@ -189,7 +189,7 @@ async function listPatientSummariesLocal(): Promise<PatientSummary[]> {
     store.meal_tip_charts.map((c) => [c.id, c.title]),
   );
 
-  return store.profiles
+  return store.patients
     .map((raw) => normalizeProfile(raw))
     .filter(isPatientProfile)
     .map((profile) =>
@@ -209,14 +209,14 @@ async function listPatientSummariesSupabase(): Promise<PatientSummary[]> {
   const supabase = await createClient();
 
   const [
-    { data: profiles, error: profilesError },
+    { data: patients, error: patientsError },
     { data: weights, error: weightsError },
     { data: bodies, error: bodiesError },
     { data: steps, error: stepsError },
     { data: foods, error: foodsError },
     { data: charts, error: chartsError },
   ] = await Promise.all([
-    supabase.from("profiles").select("*").order("name", { ascending: true }),
+    supabase.from("patients").select("*").order("name", { ascending: true }),
     supabase.from("weight_logs").select("*"),
     supabase.from("body_logs").select("*"),
     supabase.from("step_logs").select("*"),
@@ -225,7 +225,7 @@ async function listPatientSummariesSupabase(): Promise<PatientSummary[]> {
   ]);
 
   const firstError =
-    profilesError ??
+    patientsError ??
     weightsError ??
     bodiesError ??
     stepsError ??
@@ -237,6 +237,7 @@ async function listPatientSummariesSupabase(): Promise<PatientSummary[]> {
         "Admin patient read blocked by RLS. Insert your email into public.app_admins (see migration 003).",
       );
     }
+    throwIfMissingRelation(firstError, "patients");
     throwIfMissingRelation(firstError, "meal_tip_charts");
     throw new Error(firstError.message);
   }
@@ -252,7 +253,7 @@ async function listPatientSummariesSupabase(): Promise<PatientSummary[]> {
   const stepRows = (steps ?? []) as StepLog[];
   const foodRows = (foods ?? []) as FoodLog[];
 
-  return ((profiles ?? []) as Profile[])
+  return ((patients ?? []) as Profile[])
     .map((raw) => normalizeProfile(raw))
     .filter(isPatientProfile)
     .map((profile) =>
@@ -280,7 +281,7 @@ async function getPatientDetailLocal(
   userId: string,
 ): Promise<PatientDetail | null> {
   const store = await readStore();
-  const raw = store.profiles.find((p) => p.id === userId);
+  const raw = store.patients.find((p) => p.id === userId);
   if (!raw) return null;
 
   const profile = normalizeProfile(raw);
@@ -334,19 +335,20 @@ async function getPatientDetailSupabase(
 ): Promise<PatientDetail | null> {
   const supabase = await createClient();
 
-  const { data: raw, error: profileError } = await supabase
-    .from("profiles")
+  const { data: raw, error: patientError } = await supabase
+    .from("patients")
     .select("*")
     .eq("id", userId)
     .maybeSingle();
 
-  if (profileError) {
-    if (profileError.code === "42501") {
+  if (patientError) {
+    if (patientError.code === "42501") {
       throw new Error(
         "Admin patient read blocked by RLS. Insert your email into public.app_admins (see migration 003).",
       );
     }
-    throw new Error(profileError.message);
+    throwIfMissingRelation(patientError, "patients");
+    throw new Error(patientError.message);
   }
   if (!raw) return null;
 

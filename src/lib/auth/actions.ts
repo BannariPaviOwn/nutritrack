@@ -3,7 +3,7 @@
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { postAuthHomePath } from "@/lib/auth/admin-emails";
+import { isAdminEmail, postAuthHomePath } from "@/lib/auth/admin-emails";
 import {
   clearSessionCookie,
   createSessionToken,
@@ -78,6 +78,12 @@ export async function signupAction(
       if (msg.includes("already registered") || msg.includes("already been registered")) {
         return { error: "An account with this email already exists. Try logging in." };
       }
+      if (msg.includes("rate limit") || msg.includes("email rate limit")) {
+        return {
+          error:
+            "Email rate limit exceeded — Supabase Auth is throttling confirmation emails. Wait a few minutes and try again, or turn off “Confirm email” under Authentication → Providers for local testing.",
+        };
+      }
       return { error: error.message };
     }
 
@@ -89,12 +95,20 @@ export async function signupAction(
     }
 
     const userId = data.user?.id;
-    if (userId) {
-      const { error: profileError } = await supabase
-        .from("profiles")
-        .update({ gender, name: displayName, phone })
-        .eq("id", userId);
-      if (profileError) return { error: profileError.message };
+    // Clinic patient details live in public.patients (not Auth-only / not for admins).
+    if (userId && !isAdminEmail(email)) {
+      const { error: patientError } = await supabase.from("patients").upsert(
+        {
+          id: userId,
+          email,
+          name: displayName,
+          gender,
+          phone,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "id" },
+      );
+      if (patientError) return { error: patientError.message };
     }
 
     // Patients with incomplete profiles go to /onboarding; admins → /admin.
@@ -117,28 +131,31 @@ export async function signupAction(
         password_hash: passwordHash,
         created_at: now,
       });
-      store.profiles.push({
-        id,
-        email,
-        name: displayName,
-        gender,
-        phone,
-        height_cm: null,
-        height_unit: "cm",
-        starting_weight_kg: null,
-        target_weight_kg: null,
-        weight_unit: "kg",
-        daily_calorie_goal: null,
-        food_likes: null,
-        food_dislikes: null,
-        health_concerns: [],
-        prior_fracture_or_surgery: null,
-        prior_surgery_notes: null,
-        intake_comments: null,
-        meal_tip_chart_id: null,
-        created_at: now,
-        updated_at: now,
-      });
+      // Admins/doctors are users only — not written into patients.
+      if (!isAdminEmail(email)) {
+        store.patients.push({
+          id,
+          email,
+          name: displayName,
+          gender,
+          phone,
+          height_cm: null,
+          height_unit: "cm",
+          starting_weight_kg: null,
+          target_weight_kg: null,
+          weight_unit: "kg",
+          daily_calorie_goal: null,
+          food_likes: null,
+          food_dislikes: null,
+          health_concerns: [],
+          prior_fracture_or_surgery: null,
+          prior_surgery_notes: null,
+          intake_comments: null,
+          meal_tip_chart_id: null,
+          created_at: now,
+          updated_at: now,
+        });
+      }
     });
   } catch (error) {
     if (error instanceof StoreWriteError) {

@@ -56,7 +56,7 @@ No project credentials are bundled. Create your own Supabase project, then:
 
 1. **Create project** at [supabase.com/dashboard](https://supabase.com/dashboard)
 2. **SQL Editor** → run `supabase/schema.sql`  
-   (profiles, weight/food/body/step logs, **daily_metrics**, **meal tip charts**, RLS, signup → profile trigger)  
+   (profiles + **patients**, weight/food/body/step logs, **daily_metrics**, **meal tip charts**, RLS, signup → patients trigger)  
    If you already applied an older schema, run migrations in order instead of re-running everything blindly:
    - `supabase/migrations/001_daily_metrics_and_food_prefs.sql`
    - `supabase/migrations/002_meal_tip_charts.sql` (`app_admins`, `meal_tip_charts`, `meal_tip_days` + default seed)
@@ -65,6 +65,7 @@ No project credentials are bundled. Create your own Supabase project, then:
    - `supabase/migrations/005_meal_plan_assignments.sql` (assignment start/duration/end)
    - `supabase/migrations/006_patient_health_intake.sql` (phone, health concerns, prior surgery/fracture)
    - `supabase/migrations/007_meal_menu_recipes.sql` (menu item description / ingredients / how-to-cook)
+   - `supabase/migrations/008_patients_table.sql` (dedicated `patients` table; admins stay out of the patient roster)
 3. **Authentication → Providers → Email** enabled  
    For local testing, you can disable **Confirm email** so signup logs in immediately.
 4. **Project Settings → API** → copy **Project URL** and **anon public** key
@@ -105,7 +106,8 @@ ADMIN_EMAILS=doctor@clinic.example
 8. **Patients:** **Sign up** a new user (phone required) → complete onboarding (height, weight, food likes, health concerns, prior surgery/fracture) → log a day on **Calendar** / open **Meal tips**
 9. Confirm in Supabase **Table Editor**:
    - `auth.users` (or Authentication → Users) — patient + doctor accounts
-   - `profiles` (patients have height/food_likes; doctors may leave those null)
+   - `patients` (clinic patient rows after migration `008`; signup fills name/gender/phone — doctors should **not** appear here)
+   - `profiles` (slim identity / FK helper for every Auth user)
    - `daily_metrics` / `weight_logs` after a patient save
    - `meal_tip_charts` / `meal_tip_days` (default seed present)
    - `app_admins` (doctor email(s), for chart writes + patient roster)
@@ -138,7 +140,8 @@ Do **not** commit real keys. The workflow fails clearly if secrets are missing (
 
 | Table | Purpose |
 | --- | --- |
-| `profiles` | 1:1 with `auth.users` — name, gender, **phone**, height, weight goals, units, **food_likes / food_dislikes**, **health_concerns**, prior fracture/surgery notes, **intake_comments**, optional **meal_tip_chart_id** |
+| `patients` | 1:1 with `auth.users` for **patients only** — name, gender, **phone**, height, weight goals, units, **food_likes / food_dislikes**, **health_concerns**, prior fracture/surgery notes, **intake_comments**, optional **meal_tip_chart_id**. Doctors are Auth + `app_admins`, not rows here. |
+| `profiles` | Slim 1:1 with `auth.users` (identity / FK target for assignments). Patient details live in `patients`. |
 | `daily_metrics` | One row per user per day — **weight_kg**, **height_cm**, **sugar_mg_dl**, stored **bmi**, notes |
 | `weight_logs` | Daily weight (kept in sync from Weight or Calendar) |
 | `food_logs` | Meals (optional photo) |
@@ -152,7 +155,7 @@ Do **not** commit real keys. The workflow fails clearly if secrets are missing (
 
 **BMI:** computed on save as `weight_kg / (height_m²)` and stored on `daily_metrics.bmi`.
 
-**RLS:** user-scoped tables allow `select/insert/update/delete` only when `auth.uid()` matches the row owner (`profiles.id` or `*.user_id`). App admins (`public.is_app_admin()` / email in `app_admins`) can **select all profiles and patient logs**, and **update profiles**. Meal tip charts/days/menu items are **readable by any authenticated user**; chart/menu writes require `is_app_admin()`. Meal plan assignments are readable by the patient (own rows) or admins; writes are admin-only. A trigger keeps `profiles.meal_tip_chart_id` in sync with the active assignment.
+**RLS:** user-scoped tables allow `select/insert/update/delete` only when `auth.uid()` matches the row owner (`patients.id` / `profiles.id` or `*.user_id`). App admins (`public.is_app_admin()` / email in `app_admins`) can **select/update all patients** and **select patient logs**. Meal tip charts/days/menu items are **readable by any authenticated user**; chart/menu writes require `is_app_admin()`. Meal plan assignments are readable by the patient (own rows) or admins; writes are admin-only. A trigger keeps `patients.meal_tip_chart_id` (and legacy `profiles.meal_tip_chart_id`) in sync with the active assignment.
 
 ## Env vars
 
@@ -205,8 +208,8 @@ npm run keepalive:supabase  # Free-tier keep-alive ping (needs Supabase URL + an
 - Prefer Supabase for production / user data; keep local mode for offline demo
 - Free-tier Supabase pauses after ~7 idle days — enable the keep-alive Action/secrets or upgrade to Pro (see above)
 - Existing local **patients** without food likes / starting weight / health intake are prompted on `/onboarding`; emails in `ADMIN_EMAILS` (e.g. `coach@nutritrack.local`) never enter that funnel
-- After pulling schema changes, run `supabase/migrations/006_patient_health_intake.sql` (or re-run `schema.sql` alters) so `phone` / `health_concerns` columns exist
-- Doctors/admins are provisioned in Supabase Auth + `app_admins` + `ADMIN_EMAILS` — not via patient Sign up (see step 6 above)
+- After pulling schema changes, run `supabase/migrations/008_patients_table.sql` (or re-run `schema.sql`) so `public.patients` exists; patient signup/intake writes there, not Auth-only
+- Doctors/admins are provisioned in Supabase Auth + `app_admins` + `ADMIN_EMAILS` — not via patient Sign up (see step 6 above); they are not inserted into `patients`
 - A local account (e.g. previously signed up under `DATA_MODE=local`) does **not** automatically exist in Supabase — sign up again after connecting keys
 - **Wrong email or password** with **Storage: Supabase** while typing `*@nutritrack.local` → those demos are local-only; use Sign up or `DATA_MODE=local` (see Demo accounts above)
 - `ADMIN_EMAILS` must be `KEY=value` (e.g. `ADMIN_EMAILS=you@example.com`). A missing `=` means the UI admin gate never matches your email

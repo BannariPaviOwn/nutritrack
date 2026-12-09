@@ -11,6 +11,8 @@ export const MEAL_TIP_MIGRATION_FILES = [
   "supabase/migrations/004_meal_menu_items.sql",
   "supabase/migrations/005_meal_plan_assignments.sql",
   "supabase/migrations/006_patient_health_intake.sql",
+  "supabase/migrations/007_meal_menu_recipes.sql",
+  "supabase/migrations/008_patients_table.sql",
 ] as const;
 
 /** Preferred single-file bootstrap (includes all of the above on this branch). */

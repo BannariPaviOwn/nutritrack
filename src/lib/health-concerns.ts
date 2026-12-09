@@ -1,4 +1,4 @@
-/** Naturopathy / clinic health concern keys stored on profiles.health_concerns. */
+/** Naturopathy / clinic health concern keys stored on patients.health_concerns. */
 export const HEALTH_CONCERN_OPTIONS = [
   { key: "sugar", label: "Sugar / diabetes" },
   { key: "bp", label: "Blood pressure (BP)" },

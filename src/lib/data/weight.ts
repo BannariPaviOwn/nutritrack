@@ -110,7 +110,7 @@ export async function upsertWeightAction(
     if (upsertError) return { error: upsertError.message };
 
     const { data: profile } = await supabase
-      .from("profiles")
+      .from("patients")
       .select("height_cm")
       .eq("id", user.id)
       .maybeSingle();
@@ -146,7 +146,7 @@ export async function upsertWeightAction(
 
     // Persist preference when user logs in a different unit.
     await supabase
-      .from("profiles")
+      .from("patients")
       .update({ weight_unit: weightUnit, updated_at: now })
       .eq("id", user.id);
   } else {
@@ -166,7 +166,7 @@ export async function upsertWeightAction(
             created_at: now,
           });
         }
-        const profile = store.profiles.find((p) => p.id === user.id);
+        const profile = store.patients.find((p) => p.id === user.id);
         if (profile) {
           profile.weight_unit = weightUnit;
           profile.updated_at = now;

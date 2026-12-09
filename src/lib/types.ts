@@ -91,6 +91,10 @@ export type MealMenuItem = {
   updated_at: string;
 };
 
+/**
+ * Clinic patient profile (maps to public.patients / local store.patients).
+ * Auth.users holds login credentials; doctors live in Auth + app_admins only.
+ */
 export type Profile = {
   id: string;
   email: string;
@@ -126,6 +130,9 @@ export type Profile = {
   created_at: string;
   updated_at: string;
 };
+
+/** Alias for Profile — patient roster / intake source of truth. */
+export type Patient = Profile;
 
 /** Daily body metrics: weight, height snapshot, sugar, stored BMI. */
 export type DailyMetric = {
@@ -195,7 +202,8 @@ export type LocalUser = {
 
 export type LocalStore = {
   users: LocalUser[];
-  profiles: Profile[];
+  /** Patient clinic profiles (not admins/doctors). Legacy JSON used `profiles`. */
+  patients: Profile[];
   weight_logs: WeightLog[];
   food_logs: FoodLog[];
   body_logs: BodyLog[];
@@ -212,3 +220,4 @@ export type SessionUser = {
   email: string;
   name: string;
 };
+

@@ -52,7 +52,7 @@ function activeStorePath(): string {
 
 const emptyStore = (): LocalStore => ({
   users: [],
-  profiles: [],
+  patients: [],
   weight_logs: [],
   food_logs: [],
   body_logs: [],
@@ -267,10 +267,14 @@ function ensureDefaultMealTips(store: LocalStore): LocalStore {
   return next;
 }
 
-function normalizeStore(parsed: Partial<LocalStore>): LocalStore {
+function normalizeStore(
+  parsed: Partial<LocalStore> & { profiles?: Profile[] },
+): LocalStore {
+  // Prefer patients; fall back to legacy profiles key from older store.json.
+  const rawPatients = parsed.patients ?? parsed.profiles ?? [];
   const store: LocalStore = {
     users: parsed.users ?? [],
-    profiles: (parsed.profiles ?? []).map((p) => normalizeProfile(p)),
+    patients: rawPatients.map((p) => normalizeProfile(p)),
     weight_logs: parsed.weight_logs ?? [],
     food_logs: (parsed.food_logs ?? []).map((f) => normalizeFoodLog(f)),
     body_logs: parsed.body_logs ?? [],
@@ -349,7 +353,7 @@ function mergeBundledDemoAccounts(
   const next: LocalStore = {
     ...store,
     users: [...store.users],
-    profiles: [...store.profiles],
+    patients: [...store.patients],
     weight_logs: [...store.weight_logs],
     food_logs: [...store.food_logs],
     body_logs: [...store.body_logs],
@@ -398,17 +402,20 @@ function mergeBundledDemoAccounts(
       changed = true;
     }
 
-    const demoProfile = template.profiles.find((p) => p.id === demoUser.id);
-    if (demoProfile) {
-      const profileIdx = next.profiles.findIndex(
-        (p) => p.id === demoUser.id || p.email === demoUser.email,
-      );
-      if (profileIdx === -1) {
-        next.profiles.push(demoProfile);
-        changed = true;
-      } else if (next.profiles[profileIdx].id !== demoProfile.id) {
-        next.profiles[profileIdx] = { ...demoProfile };
-        changed = true;
+    // Only seed patient rows for demo@ — coach is Auth/admin, not a patient.
+    if (demoUser.email === "demo@nutritrack.local") {
+      const demoPatient = template.patients.find((p) => p.id === demoUser.id);
+      if (demoPatient) {
+        const patientIdx = next.patients.findIndex(
+          (p) => p.id === demoUser.id || p.email === demoUser.email,
+        );
+        if (patientIdx === -1) {
+          next.patients.push(demoPatient);
+          changed = true;
+        } else if (next.patients[patientIdx].id !== demoPatient.id) {
+          next.patients[patientIdx] = { ...demoPatient };
+          changed = true;
+        }
       }
     }
   }
