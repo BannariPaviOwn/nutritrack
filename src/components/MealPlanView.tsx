@@ -37,8 +37,17 @@ function MealBlock({
   );
 }
 
-export function MealPlanView({ chart }: { chart: MealTipChartWithDays }) {
+export function MealPlanView({
+  chart,
+  mode = "week",
+}: {
+  chart: MealTipChartWithDays;
+  /** `today` shows only the current weekday (admin patient preview). */
+  mode?: "week" | "today";
+}) {
   const todayKey = WEEKDAY_KEYS[(new Date().getDay() + 6) % 7];
+  const daysToShow =
+    mode === "today" ? ([todayKey] as WeekdayKey[]) : WEEKDAY_KEYS;
 
   return (
     <div className="space-y-4">
@@ -57,8 +66,8 @@ export function MealPlanView({ chart }: { chart: MealTipChartWithDays }) {
       )}
 
       {/* Phone / tablet: day cards (readable without horizontal scroll) */}
-      <ul className="space-y-3 xl:hidden">
-        {WEEKDAY_KEYS.map((day) => {
+      <ul className={`space-y-3 ${mode === "week" ? "xl:hidden" : ""}`}>
+        {daysToShow.map((day) => {
           const row = dayRow(chart, day);
           const isToday = day === todayKey;
           return (
@@ -111,81 +120,83 @@ export function MealPlanView({ chart }: { chart: MealTipChartWithDays }) {
       </ul>
 
       {/* Wide desktop: week table (needs room; shell is lg:max-w-4xl) */}
-      <div className="hidden overflow-x-auto rounded-2xl border border-teal-900/8 bg-white shadow-sm xl:block">
-        <table className="w-full min-w-[52rem] table-fixed text-left text-sm">
-          <thead className="border-b border-slate-100 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-            <tr>
-              <th className="w-[7.5rem] px-3 py-3 font-semibold">Day</th>
-              <th className="px-3 py-3 font-semibold">
-                Breakfast
-                {chart.breakfast_note ? (
-                  <span className="mt-0.5 block font-normal normal-case tracking-normal text-slate-400">
-                    {chart.breakfast_note}
-                  </span>
-                ) : null}
-              </th>
-              <th className="px-3 py-3 font-semibold">Mid-meal</th>
-              <th className="px-3 py-3 font-semibold">
-                Lunch
-                {chart.lunch_note ? (
-                  <span className="mt-0.5 block font-normal normal-case tracking-normal text-slate-400">
-                    {chart.lunch_note}
-                  </span>
-                ) : null}
-              </th>
-              <th className="px-3 py-3 font-semibold">
-                Dinner
-                {chart.dinner_note ? (
-                  <span className="mt-0.5 block font-normal normal-case tracking-normal text-slate-400">
-                    {chart.dinner_note}
-                  </span>
-                ) : null}
-              </th>
-              <th className="w-[9rem] px-3 py-3 font-semibold text-sky-900">
-                Drink tip
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {WEEKDAY_KEYS.map((day) => {
-              const row = dayRow(chart, day);
-              const isToday = day === todayKey;
-              return (
-                <tr
-                  key={day}
-                  className={`border-b border-slate-50 last:border-0 ${
-                    isToday ? "bg-teal-50/50" : "hover:bg-slate-50/80"
-                  }`}
-                >
-                  <td className="px-3 py-3 align-top font-semibold text-slate-900">
-                    {WEEKDAY_LABELS[day]}
-                    {isToday ? (
-                      <span className="ml-2 text-[10px] font-semibold uppercase text-teal-700">
-                        Today
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className="px-3 py-3 align-top break-words text-slate-700">
-                    {row?.breakfast?.trim() || "—"}
-                  </td>
-                  <td className="px-3 py-3 align-top break-words text-slate-700">
-                    {row?.mid_meal?.trim() || "—"}
-                  </td>
-                  <td className="px-3 py-3 align-top break-words text-slate-700">
-                    {row?.lunch?.trim() || "—"}
-                  </td>
-                  <td className="px-3 py-3 align-top break-words text-slate-700">
-                    {row?.dinner?.trim() || "—"}
-                  </td>
-                  <td className="px-3 py-3 align-top break-words font-medium text-sky-950">
-                    {row?.drink_tip?.trim() || "—"}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      {mode === "week" ? (
+        <div className="hidden overflow-x-auto rounded-2xl border border-teal-900/8 bg-white shadow-sm xl:block">
+          <table className="w-full min-w-[52rem] table-fixed text-left text-sm">
+            <thead className="border-b border-slate-100 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <tr>
+                <th className="w-[7.5rem] px-3 py-3 font-semibold">Day</th>
+                <th className="px-3 py-3 font-semibold">
+                  Breakfast
+                  {chart.breakfast_note ? (
+                    <span className="mt-0.5 block font-normal normal-case tracking-normal text-slate-400">
+                      {chart.breakfast_note}
+                    </span>
+                  ) : null}
+                </th>
+                <th className="px-3 py-3 font-semibold">Mid-meal</th>
+                <th className="px-3 py-3 font-semibold">
+                  Lunch
+                  {chart.lunch_note ? (
+                    <span className="mt-0.5 block font-normal normal-case tracking-normal text-slate-400">
+                      {chart.lunch_note}
+                    </span>
+                  ) : null}
+                </th>
+                <th className="px-3 py-3 font-semibold">
+                  Dinner
+                  {chart.dinner_note ? (
+                    <span className="mt-0.5 block font-normal normal-case tracking-normal text-slate-400">
+                      {chart.dinner_note}
+                    </span>
+                  ) : null}
+                </th>
+                <th className="w-[9rem] px-3 py-3 font-semibold text-sky-900">
+                  Drink tip
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {WEEKDAY_KEYS.map((day) => {
+                const row = dayRow(chart, day);
+                const isToday = day === todayKey;
+                return (
+                  <tr
+                    key={day}
+                    className={`border-b border-slate-50 last:border-0 ${
+                      isToday ? "bg-teal-50/50" : "hover:bg-slate-50/80"
+                    }`}
+                  >
+                    <td className="px-3 py-3 align-top font-semibold text-slate-900">
+                      {WEEKDAY_LABELS[day]}
+                      {isToday ? (
+                        <span className="ml-2 text-[10px] font-semibold uppercase text-teal-700">
+                          Today
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className="px-3 py-3 align-top break-words text-slate-700">
+                      {row?.breakfast?.trim() || "—"}
+                    </td>
+                    <td className="px-3 py-3 align-top break-words text-slate-700">
+                      {row?.mid_meal?.trim() || "—"}
+                    </td>
+                    <td className="px-3 py-3 align-top break-words text-slate-700">
+                      {row?.lunch?.trim() || "—"}
+                    </td>
+                    <td className="px-3 py-3 align-top break-words text-slate-700">
+                      {row?.dinner?.trim() || "—"}
+                    </td>
+                    <td className="px-3 py-3 align-top break-words font-medium text-sky-950">
+                      {row?.drink_tip?.trim() || "—"}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
     </div>
   );
 }

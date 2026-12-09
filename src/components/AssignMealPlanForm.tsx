@@ -35,17 +35,23 @@ export function AssignMealPlanForm({
           id="chart_id"
           name="chart_id"
           defaultValue={currentChartId ?? ""}
+          key={currentChartId ?? "default"}
         >
-          <option value="">Default chart</option>
+          <option value="">Use clinic default</option>
           {charts.map((c) => (
             <option key={c.id} value={c.id}>
               {c.title}
-              {c.is_default ? " (default)" : ""}
+              {c.is_default ? " (clinic default)" : ""}
             </option>
           ))}
         </Select>
       </div>
-      <Button type="submit" variant="secondary" className="w-full sm:w-auto" disabled={pending}>
+      <Button
+        type="submit"
+        variant="secondary"
+        className="w-full sm:w-auto"
+        disabled={pending}
+      >
         {pending ? "Saving…" : "Save assignment"}
       </Button>
     </form>

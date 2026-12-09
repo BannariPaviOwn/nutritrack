@@ -685,6 +685,98 @@ on conflict (id) do nothing;
 --   insert into public.app_admins (email) values ('you@example.com')
 --   on conflict (email) do nothing;
 
+-- ---------------------------------------------------------------------------
+-- Milestone 3: admin patient roster + per-patient meal tip assignment
+-- (also migrations/003_admin_patient_access.sql)
+-- ---------------------------------------------------------------------------
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'profiles'
+      and policyname = 'profiles_select_admin'
+  ) then
+    create policy "profiles_select_admin"
+      on public.profiles for select
+      to authenticated
+      using (public.is_app_admin());
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'profiles'
+      and policyname = 'profiles_update_admin'
+  ) then
+    create policy "profiles_update_admin"
+      on public.profiles for update
+      to authenticated
+      using (public.is_app_admin())
+      with check (public.is_app_admin());
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'weight_logs'
+      and policyname = 'weight_logs_select_admin'
+  ) then
+    create policy "weight_logs_select_admin"
+      on public.weight_logs for select
+      to authenticated
+      using (public.is_app_admin());
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'body_logs'
+      and policyname = 'body_logs_select_admin'
+  ) then
+    create policy "body_logs_select_admin"
+      on public.body_logs for select
+      to authenticated
+      using (public.is_app_admin());
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'step_logs'
+      and policyname = 'step_logs_select_admin'
+  ) then
+    create policy "step_logs_select_admin"
+      on public.step_logs for select
+      to authenticated
+      using (public.is_app_admin());
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'food_logs'
+      and policyname = 'food_logs_select_admin'
+  ) then
+    create policy "food_logs_select_admin"
+      on public.food_logs for select
+      to authenticated
+      using (public.is_app_admin());
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'daily_metrics'
+      and policyname = 'daily_metrics_select_admin'
+  ) then
+    create policy "daily_metrics_select_admin"
+      on public.daily_metrics for select
+      to authenticated
+      using (public.is_app_admin());
+  end if;
+end $$;
 
 -- Also available as supabase/migrations/002_meal_tip_charts.sql
+-- and supabase/migrations/003_admin_patient_access.sql
 

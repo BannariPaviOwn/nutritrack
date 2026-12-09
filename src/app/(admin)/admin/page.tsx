@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Alert, Card, EmptyState, PageHeader } from "@/components/ui";
+import { bmiCategory } from "@/lib/bmi";
 import {
   getAdminReportsAvailability,
   listPatientSummaries,
@@ -19,26 +20,43 @@ function dash(value: string | number | null | undefined): string {
 
 export default async function AdminPatientsPage() {
   const availability = await getAdminReportsAvailability();
-  const patients = availability.supported ? await listPatientSummaries() : [];
+
+  let patients: Awaited<ReturnType<typeof listPatientSummaries>> = [];
+  let loadError: string | null = null;
+  if (availability.supported) {
+    try {
+      patients = await listPatientSummaries();
+    } catch (error) {
+      loadError =
+        error instanceof Error ? error.message : "Could not load patients";
+    }
+  }
 
   return (
     <div>
       <PageHeader
-        title="All patients"
-        subtitle="Read-only report of every signed-up profile and their latest logs."
+        title="Patients"
+        subtitle="Open a patient for metrics and their personal meal tip chart."
       />
 
       {!availability.supported ? (
         <Alert>{availability.message}</Alert>
+      ) : loadError ? (
+        <Alert>{loadError}</Alert>
       ) : patients.length === 0 ? (
-        <EmptyState>No patients yet. Accounts created via Sign up will appear here.</EmptyState>
+        <EmptyState>
+          No patients yet. Accounts created via Sign up will appear here.
+        </EmptyState>
       ) : (
         <>
+          {availability.mode === "supabase" && availability.message ? (
+            <p className="mb-3 text-xs text-slate-500">{availability.message}</p>
+          ) : null}
           <p className="mb-4 text-sm text-slate-600">
             {patients.length} patient{patients.length === 1 ? "" : "s"}
           </p>
 
-          {/* Phone / tablet cards — wide patient tables need room */}
+          {/* Phone / tablet cards */}
           <ul className="space-y-3 lg:hidden">
             {patients.map((p) => (
               <li key={p.id}>
@@ -58,12 +76,19 @@ export default async function AdminPatientsPage() {
                       {formatWeight(
                         p.latest_weight_kg,
                         normalizeWeightUnit(p.weight_unit),
-                      )}{" "}
-                      · W/H/T {dash(p.latest_waist_in)}/{dash(p.latest_hip_in)}/
-                      {dash(p.latest_thigh_in)} · Steps {dash(p.latest_steps)}
+                      )}
+                      {p.latest_bmi != null
+                        ? ` · BMI ${p.latest_bmi} (${bmiCategory(p.latest_bmi)})`
+                        : ""}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Meal tip:{" "}
+                      <span className="font-medium text-slate-700">
+                        {p.meal_tip_chart_title ?? "Default chart"}
+                      </span>
                     </p>
                     <p className="mt-1 text-xs font-medium text-teal-800">
-                      Open report →
+                      Open patient →
                     </p>
                   </Card>
                 </Link>
@@ -73,16 +98,15 @@ export default async function AdminPatientsPage() {
 
           {/* Desktop table */}
           <div className="hidden overflow-x-auto rounded-2xl border border-teal-900/8 bg-white shadow-sm lg:block">
-            <table className="min-w-[48rem] w-full text-left text-sm">
+            <table className="min-w-[52rem] w-full text-left text-sm">
               <thead className="border-b border-slate-100 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-3 py-3 font-semibold">Patient</th>
                   <th className="px-3 py-3 font-semibold">Gender</th>
                   <th className="px-3 py-3 font-semibold">Height</th>
-                  <th className="px-3 py-3 font-semibold">Latest wt</th>
-                  <th className="px-3 py-3 font-semibold">W / H / T</th>
+                  <th className="px-3 py-3 font-semibold">Latest wt / BMI</th>
+                  <th className="px-3 py-3 font-semibold">Meal tip</th>
                   <th className="px-3 py-3 font-semibold">Steps</th>
-                  <th className="px-3 py-3 font-semibold">Joined</th>
                   <th className="px-3 py-3 font-semibold">Last activity</th>
                 </tr>
               </thead>
@@ -113,25 +137,24 @@ export default async function AdminPatientsPage() {
                         p.latest_weight_kg,
                         normalizeWeightUnit(p.weight_unit),
                       )}
-                      {p.latest_weight_on ? (
+                      {p.latest_bmi != null ? (
+                        <p className="text-xs text-slate-500">
+                          BMI {p.latest_bmi} ({bmiCategory(p.latest_bmi)})
+                        </p>
+                      ) : p.latest_weight_on ? (
                         <p className="text-xs text-slate-400">
                           {formatDisplayDate(p.latest_weight_on)}
                         </p>
                       ) : null}
                     </td>
-                    <td className="px-3 py-3">
-                      {p.latest_body_on
-                        ? `${dash(p.latest_waist_in)} / ${dash(p.latest_hip_in)} / ${dash(p.latest_thigh_in)}`
-                        : "—"}
+                    <td className="px-3 py-3 text-slate-700">
+                      {p.meal_tip_chart_title ?? (
+                        <span className="text-slate-400">Default</span>
+                      )}
                     </td>
                     <td className="px-3 py-3">
                       {p.latest_steps != null
                         ? p.latest_steps.toLocaleString()
-                        : "—"}
-                    </td>
-                    <td className="px-3 py-3 text-xs text-slate-600">
-                      {p.created_at
-                        ? formatDisplayDate(p.created_at.slice(0, 10))
                         : "—"}
                     </td>
                     <td className="px-3 py-3 text-xs text-slate-600">

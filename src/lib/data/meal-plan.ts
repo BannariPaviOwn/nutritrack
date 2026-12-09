@@ -4,7 +4,7 @@ import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/auth/admin";
+import { currentUserIsAdmin, requireAdmin } from "@/lib/auth/admin";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { readStore, StoreWriteError, updateStore } from "@/lib/local/db";
 import { WEEKDAY_KEYS, type WeekdayKey } from "@/lib/meal-plan/constants";
@@ -160,51 +160,75 @@ export async function getMealTipChart(
   return getChartLocal(chartId);
 }
 
-/** Chart assigned to the signed-in patient, or the default template. */
-export async function getPatientMealTipChart(): Promise<MealTipChartWithDays | null> {
-  const user = await getCurrentUser();
-  if (!user) return null;
+async function resolvePatientChartIdSupabase(
+  userId: string,
+): Promise<string | null> {
+  const supabase = await createClient();
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("meal_tip_chart_id")
+    .eq("id", userId)
+    .maybeSingle();
+  if (profileError) throw new Error(profileError.message);
 
-  if (isSupabaseConfigured()) {
-    const supabase = await createClient();
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("meal_tip_chart_id")
-      .eq("id", user.id)
-      .maybeSingle();
+  let chartId = (profile as { meal_tip_chart_id?: string | null } | null)
+    ?.meal_tip_chart_id;
 
-    let chartId = (profile as { meal_tip_chart_id?: string | null } | null)
-      ?.meal_tip_chart_id;
-
-    if (chartId) {
-      const chart = await getMealTipChart(chartId);
-      if (chart) return chart;
-    }
-
-    const { data: defaultChart, error } = await supabase
+  if (chartId) {
+    const { data: assigned } = await supabase
       .from("meal_tip_charts")
       .select("id")
-      .eq("is_default", true)
+      .eq("id", chartId)
       .maybeSingle();
-    if (error) throw new Error(error.message);
+    if (assigned?.id) return assigned.id;
+  }
 
-    chartId = defaultChart?.id ?? null;
-    if (!chartId) {
-      const { data: anyChart } = await supabase
-        .from("meal_tip_charts")
-        .select("id")
-        .order("created_at", { ascending: true })
-        .limit(1)
-        .maybeSingle();
-      chartId = anyChart?.id ?? null;
-    }
+  const { data: defaultChart, error } = await supabase
+    .from("meal_tip_charts")
+    .select("id")
+    .eq("is_default", true)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+
+  chartId = defaultChart?.id ?? null;
+  if (!chartId) {
+    const { data: anyChart } = await supabase
+      .from("meal_tip_charts")
+      .select("id")
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    chartId = anyChart?.id ?? null;
+  }
+  return chartId ?? null;
+}
+
+/** Chart assigned to a specific patient, or the default template. */
+export async function getMealTipChartForUser(
+  userId: string,
+): Promise<MealTipChartWithDays | null> {
+  const viewer = await getCurrentUser();
+  if (!viewer) return null;
+  if (viewer.id !== userId && !(await currentUserIsAdmin())) {
+    return null;
+  }
+
+  if (isSupabaseConfigured()) {
+    const chartId = await resolvePatientChartIdSupabase(userId);
     if (!chartId) return null;
     return getMealTipChart(chartId);
   }
 
-  const chartId = await resolvePatientChartIdLocal(user.id);
+  const chartId = await resolvePatientChartIdLocal(userId);
   if (!chartId) return null;
   return getChartLocal(chartId);
+}
+
+/** Chart assigned to the signed-in patient, or the default template. */
+export async function getPatientMealTipChart(): Promise<MealTipChartWithDays | null> {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  return getMealTipChartForUser(user.id);
 }
 
 export async function createMealTipChartAction(
@@ -502,7 +526,7 @@ export async function deleteMealTipChartAction(
   return { success: "Chart deleted" };
 }
 
-/** Assign a chart to a patient (local mode; Supabase needs own-profile or service role). */
+/** Assign a chart to a patient (profiles.meal_tip_chart_id; null → default). */
 export async function assignMealTipChartAction(
   _prev: MealPlanActionState,
   formData: FormData,
@@ -515,22 +539,45 @@ export async function assignMealTipChartAction(
 
   try {
     if (isSupabaseConfigured()) {
-      // Cross-user profile update is blocked by own-row RLS without service role.
-      return {
-        error:
-          "Assigning charts per patient in Supabase needs a service-role client (not wired). Patients still see the default chart. Use local mode for per-patient assignment, or set is_default on the chart everyone should see.",
-      };
-    }
-
-    await updateStore((store) => {
-      const profile = store.profiles.find((p) => p.id === userId);
-      if (!profile) throw new Error("Patient not found");
-      if (chartId && !store.meal_tip_charts.some((c) => c.id === chartId)) {
-        throw new Error("Chart not found");
+      const supabase = await createClient();
+      if (chartId) {
+        const { data: chart, error: chartError } = await supabase
+          .from("meal_tip_charts")
+          .select("id")
+          .eq("id", chartId)
+          .maybeSingle();
+        if (chartError) return { error: chartError.message };
+        if (!chart) return { error: "Chart not found" };
       }
-      profile.meal_tip_chart_id = chartId;
-      profile.updated_at = new Date().toISOString();
-    });
+
+      const now = new Date().toISOString();
+      const { data, error } = await supabase
+        .from("profiles")
+        .update({ meal_tip_chart_id: chartId, updated_at: now })
+        .eq("id", userId)
+        .select("id")
+        .maybeSingle();
+
+      if (error) {
+        return {
+          error:
+            error.code === "42501"
+              ? "Admin assign blocked by RLS. Insert your email into public.app_admins and apply migration 003."
+              : error.message,
+        };
+      }
+      if (!data) return { error: "Patient not found" };
+    } else {
+      await updateStore((store) => {
+        const profile = store.profiles.find((p) => p.id === userId);
+        if (!profile) throw new Error("Patient not found");
+        if (chartId && !store.meal_tip_charts.some((c) => c.id === chartId)) {
+          throw new Error("Chart not found");
+        }
+        profile.meal_tip_chart_id = chartId;
+        profile.updated_at = new Date().toISOString();
+      });
+    }
   } catch (error) {
     if (error instanceof StoreWriteError) return { error: error.message };
     return {
@@ -539,9 +586,10 @@ export async function assignMealTipChartAction(
   }
 
   revalidatePath("/meal-plan");
+  revalidatePath("/admin");
   revalidatePath(`/admin/${userId}`);
   revalidatePath("/admin/meal-plan");
-  return { success: "Meal plan assigned" };
+  return { success: "Meal tip chart assigned" };
 }
 
 /** Blank chart draft for the admin "new" form (seed notes prefilled). */

@@ -55,6 +55,7 @@ No project credentials are bundled. Create your own Supabase project, then:
    If you already applied an older schema, run migrations in order instead of re-running everything blindly:
    - `supabase/migrations/001_daily_metrics_and_food_prefs.sql`
    - `supabase/migrations/002_meal_tip_charts.sql` (seeds the handwritten weekly template)
+   - `supabase/migrations/003_admin_patient_access.sql` (admin roster + per-patient meal tip assign via RLS)
 3. **Authentication → Providers → Email** enabled  
    For local testing, you can disable **Confirm email** so signup logs in immediately.
 4. **Project Settings → API** → copy **Project URL** and **anon public** key
@@ -69,21 +70,23 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 # DATA_MODE=supabase
 ```
 
-6. For **admin meal-chart edits** under RLS, insert the same admin email(s):
+6. For **admin meal-chart edits, patient roster, and per-patient meal tip assign** under RLS, insert the same admin email(s):
 
 ```sql
 insert into public.app_admins (email) values ('you@example.com')
 on conflict (email) do nothing;
 ```
 
+   Keep `ADMIN_EMAILS` in `.env.local` aligned with `app_admins` (UI gate vs RLS). No service-role key is required for admin patient reads or chart assignment after migration 003.
+
 7. Restart `npm run dev`
 8. **Sign up** a new user (e.g. your real email) → complete onboarding → log a day on **Calendar** / open **Meal tips**
 9. Confirm in Supabase **Table Editor**:
    - `auth.users` (or Authentication → Users)
-   - `profiles` (height, food_likes, …)
+   - `profiles` (height, food_likes, **meal_tip_chart_id**, …)
    - `daily_metrics` / `weight_logs` after a save
    - `meal_tip_charts` / `meal_tip_days` (default seed present)
-   - `app_admins` (your coach email, for chart writes)
+   - `app_admins` (your coach email, for chart writes + patient roster)
 
 Login / Profile show **Storage: Supabase** when the cloud backend is active. If `DATA_MODE=supabase` but keys are missing, the UI shows a clear error and falls back to local JSON (credentials are never invented).
 
@@ -125,7 +128,7 @@ Do **not** commit real keys. The workflow fails clearly if secrets are missing (
 
 **BMI:** computed on save as `weight_kg / (height_m²)` and stored on `daily_metrics.bmi`.
 
-**RLS:** user-scoped tables allow `select/insert/update/delete` only when `auth.uid()` matches the row owner (`profiles.id` or `*.user_id`). Meal tip charts/days are **readable by any authenticated user**; writes require `public.is_app_admin()` (email in `app_admins`).
+**RLS:** user-scoped tables allow `select/insert/update/delete` only when `auth.uid()` matches the row owner (`profiles.id` or `*.user_id`). App admins (`public.is_app_admin()` / email in `app_admins`) can **select all profiles and patient logs**, and **update profiles** (used to set `meal_tip_chart_id` per patient). Meal tip charts/days are **readable by any authenticated user**; chart writes require `is_app_admin()`.
 
 ## Env vars
 
@@ -152,7 +155,8 @@ Do **not** commit real keys. The workflow fails clearly if secrets are missing (
 | `/measures` | Waist / hip / thigh + daily steps |
 | `/profile` | Account details + storage backend status |
 | `/history` | Recent logs including daily metrics |
-| `/admin` | Admin patient reports (**local mode**; Supabase needs service role — not wired) |
+| `/admin` | Patient roster (name, email, wt/BMI, assigned meal tip) → tap for detail |
+| `/admin/[userId]` | Patient detail: metrics + assign/preview that patient's meal tip chart |
 | `/admin/meal-plan` | Create/edit weekly meal tip charts (seeded from handwritten template) |
 
 ## Scripts

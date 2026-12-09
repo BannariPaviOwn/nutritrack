@@ -41,7 +41,9 @@ export default async function MealPlanPage() {
         <>
           <p className="mb-4 text-sm text-slate-600">
             <span className="font-medium text-slate-800">{chart.title}</span>
-            {chart.is_default ? " · default plan" : null}
+            {chart.is_default
+              ? " · clinic default (your coach can assign a personal plan)"
+              : " · your assigned plan"}
           </p>
           <MealPlanView chart={chart} />
         </>

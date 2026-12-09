@@ -2,12 +2,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AssignMealPlanForm } from "@/components/AssignMealPlanForm";
 import { MealPhotoThumb } from "@/components/MealPhotoThumb";
+import { MealPlanView } from "@/components/MealPlanView";
 import { Alert, Card, EmptyState, PageHeader } from "@/components/ui";
+import { bmiCategory } from "@/lib/bmi";
 import {
   getAdminReportsAvailability,
   getPatientDetail,
 } from "@/lib/data/admin-reports";
-import { listMealTipCharts } from "@/lib/data/meal-plan";
+import {
+  getMealTipChartForUser,
+  listMealTipCharts,
+} from "@/lib/data/meal-plan";
 import { formatDisplayDate } from "@/lib/dates";
 import {
   formatHeight,
@@ -27,31 +32,73 @@ export default async function AdminPatientDetailPage({
   if (!availability.supported) {
     return (
       <div>
-        <PageHeader title="Patient report" />
+        <PageHeader title="Patient" />
         <Alert>{availability.message}</Alert>
-        <Link href="/admin" className="mt-4 inline-block text-sm font-semibold text-teal-800">
+        <Link
+          href="/admin"
+          className="mt-4 inline-block text-sm font-semibold text-teal-800"
+        >
           ← All patients
         </Link>
       </div>
     );
   }
 
-  const [detail, charts] = await Promise.all([
-    getPatientDetail(userId),
-    listMealTipCharts(),
-  ]);
+  let detail: Awaited<ReturnType<typeof getPatientDetail>> = null;
+  let loadError: string | null = null;
+  try {
+    detail = await getPatientDetail(userId);
+  } catch (error) {
+    loadError =
+      error instanceof Error ? error.message : "Could not load patient";
+  }
+
+  if (loadError) {
+    return (
+      <div>
+        <PageHeader title="Patient" />
+        <Alert>{loadError}</Alert>
+        <Link
+          href="/admin"
+          className="mt-4 inline-block text-sm font-semibold text-teal-800"
+        >
+          ← All patients
+        </Link>
+      </div>
+    );
+  }
+
   if (!detail) notFound();
 
-  const { profile, weights, bodies, steps, foods, foodCalorieTotal, foodDaysWithCalories } =
-    detail;
+  const [charts, assignedChart] = await Promise.all([
+    listMealTipCharts(),
+    getMealTipChartForUser(userId),
+  ]);
+
+  const {
+    profile,
+    weights,
+    bodies,
+    steps,
+    foods,
+    foodCalorieTotal,
+    foodDaysWithCalories,
+    meal_tip_chart_title,
+    latest_bmi,
+  } = detail;
   const heightUnit = normalizeHeightUnit(profile.height_unit);
   const weightUnit = normalizeWeightUnit(profile.weight_unit);
+  const assignedTitle =
+    meal_tip_chart_title ??
+    (profile.meal_tip_chart_id
+      ? "Assigned chart"
+      : (assignedChart?.title ?? "Default chart"));
 
   return (
     <div>
       <PageHeader
         title={profile.name}
-        subtitle="Read-only patient report"
+        subtitle="Patient profile, meal tip plan, and recent logs"
         action={
           <Link
             href="/admin"
@@ -64,7 +111,8 @@ export default async function AdminPatientDetailPage({
 
       <Card className="space-y-2">
         <p className="text-sm text-slate-600">
-          <span className="font-medium text-slate-800">Email:</span> {profile.email}
+          <span className="font-medium text-slate-800">Email:</span>{" "}
+          {profile.email}
         </p>
         <p className="text-sm text-slate-600">
           <span className="font-medium text-slate-800">Gender:</span>{" "}
@@ -80,23 +128,103 @@ export default async function AdminPatientDetailPage({
           {formatWeight(profile.target_weight_kg, weightUnit)}
         </p>
         <p className="text-sm text-slate-600">
+          <span className="font-medium text-slate-800">Latest BMI:</span>{" "}
+          {latest_bmi != null
+            ? `${latest_bmi} (${bmiCategory(latest_bmi)})`
+            : "—"}
+        </p>
+        <p className="text-sm text-slate-600">
           <span className="font-medium text-slate-800">Calorie goal:</span>{" "}
           {profile.daily_calorie_goal ?? "—"}
         </p>
+        {(profile.food_likes || profile.food_dislikes) && (
+          <>
+            {profile.food_likes ? (
+              <p className="text-sm text-slate-600">
+                <span className="font-medium text-slate-800">Likes:</span>{" "}
+                {profile.food_likes}
+              </p>
+            ) : null}
+            {profile.food_dislikes ? (
+              <p className="text-sm text-slate-600">
+                <span className="font-medium text-slate-800">Dislikes:</span>{" "}
+                {profile.food_dislikes}
+              </p>
+            ) : null}
+          </>
+        )}
         <p className="text-sm text-slate-600">
           <span className="font-medium text-slate-800">Joined:</span>{" "}
           {formatDisplayDate(profile.created_at.slice(0, 10))}
         </p>
       </Card>
 
-      <Card className="mt-4">
-        <p className="mb-2 text-sm font-semibold text-slate-900">Meal tip chart</p>
-        <AssignMealPlanForm
-          userId={profile.id}
-          charts={charts}
-          currentChartId={profile.meal_tip_chart_id}
-        />
-      </Card>
+      <section className="mt-6">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900">
+              Meal tip plan
+            </h2>
+            <p className="text-sm text-slate-600">
+              Active plan:{" "}
+              <span className="font-medium text-slate-800">{assignedTitle}</span>
+              {!profile.meal_tip_chart_id ? " (default)" : null}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {profile.meal_tip_chart_id ? (
+              <Link
+                href={`/admin/meal-plan/${profile.meal_tip_chart_id}`}
+                className="inline-flex min-h-10 items-center rounded-xl bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900"
+              >
+                Edit this chart
+              </Link>
+            ) : null}
+            <Link
+              href="/admin/meal-plan"
+              className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800"
+            >
+              All charts
+            </Link>
+          </div>
+        </div>
+
+        <Card className="mb-4">
+          <p className="mb-2 text-sm font-semibold text-slate-900">
+            Assign a different chart
+          </p>
+          <p className="mb-3 text-xs text-slate-500">
+            Each patient can have their own meal tip chart. Leave as Default to
+            use the clinic-wide default template.
+          </p>
+          <AssignMealPlanForm
+            userId={profile.id}
+            charts={charts}
+            currentChartId={profile.meal_tip_chart_id}
+          />
+        </Card>
+
+        {assignedChart ? (
+          <div>
+            <p className="mb-2 text-sm font-medium text-slate-700">
+              Today&apos;s tips preview
+            </p>
+            <MealPlanView chart={assignedChart} mode="today" />
+            <details className="mt-4">
+              <summary className="cursor-pointer text-sm font-semibold text-teal-800">
+                Show full week
+              </summary>
+              <div className="mt-3">
+                <MealPlanView chart={assignedChart} mode="week" />
+              </div>
+            </details>
+          </div>
+        ) : (
+          <EmptyState>
+            No meal tip chart available yet. Create one under Meal tip charts.
+          </EmptyState>
+        )}
+      </section>
 
       <section className="mt-6">
         <h2 className="mb-3 text-lg font-semibold text-slate-900">
@@ -170,9 +298,7 @@ export default async function AdminPatientDetailPage({
       </section>
 
       <section className="mt-6">
-        <h2 className="mb-3 text-lg font-semibold text-slate-900">
-          Recent food
-        </h2>
+        <h2 className="mb-3 text-lg font-semibold text-slate-900">Recent food</h2>
         <p className="mb-3 text-sm text-slate-600">
           Shown meals calorie sum:{" "}
           <span className="font-semibold text-slate-800">
@@ -196,7 +322,9 @@ export default async function AdminPatientDetailPage({
                         {formatDisplayDate(meal.logged_on)} · {meal.meal_type}
                       </p>
                       <div className="mt-1 flex items-start justify-between gap-3">
-                        <p className="font-medium text-slate-900">{meal.food_name}</p>
+                        <p className="font-medium text-slate-900">
+                          {meal.food_name}
+                        </p>
                         <p className="shrink-0 text-sm font-semibold text-slate-700">
                           {meal.calories != null ? `${meal.calories} kcal` : "—"}
                         </p>
