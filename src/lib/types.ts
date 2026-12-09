@@ -196,7 +196,8 @@ export type LocalUser = {
   id: string;
   email: string;
   name: string;
-  password_hash: string;
+  /** Null for passwordless local patients (email-only sign-in). */
+  password_hash: string | null;
   created_at: string;
 };
 

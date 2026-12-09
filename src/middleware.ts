@@ -4,7 +4,7 @@ import { isAdminEmail, postAuthHomePath } from "@/lib/auth/admin-emails";
 import { SESSION_COOKIE } from "@/lib/auth/constants";
 import { getAuthSecret, isSupabaseConfigured } from "@/lib/mode";
 
-const publicPaths = new Set(["/login", "/signup"]);
+const publicPaths = new Set(["/login", "/signup", "/auth/callback"]);
 
 /** Routes doctors may use; everything else under the app redirects to /admin. */
 function isAdminAllowedPath(pathname: string): boolean {

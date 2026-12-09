@@ -26,6 +26,7 @@ export function AuthForm({
   const [state, formAction, pending] = useActionState(action, initial);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPasswordLogin, setShowPasswordLogin] = useState(false);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -55,25 +56,7 @@ export function AuthForm({
           placeholder="you@example.com"
         />
       </div>
-      <div>
-        <Label htmlFor="password">Password</Label>
-        <Input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete={mode === "login" ? "current-password" : "new-password"}
-          required
-          minLength={6}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="At least 6 characters"
-        />
-        {mode === "signup" ? (
-          <p className="mt-1 text-xs text-slate-500">
-            Use 6+ characters. You&apos;ll need this to sign in later.
-          </p>
-        ) : null}
-      </div>
+
       {mode === "signup" ? (
         <>
           <div>
@@ -121,17 +104,76 @@ export function AuthForm({
               Used for your nutrition profile. You can change it later.
             </p>
           </fieldset>
+          <p className="rounded-xl border border-teal-200/80 bg-teal-50/70 px-3 py-2 text-xs leading-relaxed text-teal-950">
+            No password needed. We&apos;ll email you a secure link to finish
+            creating your account.
+          </p>
         </>
       ) : null}
+
       {state.error ? <Alert>{state.error}</Alert> : null}
       {state.success ? <Alert tone="success">{state.success}</Alert> : null}
-      <Button type="submit" disabled={pending} className="w-full">
-        {pending
-          ? "Please wait…"
-          : mode === "login"
-            ? "Log in"
-            : "Create account"}
-      </Button>
+
+      {mode === "signup" ? (
+        <Button type="submit" disabled={pending} className="w-full">
+          {pending ? "Please wait…" : "Email me a signup link"}
+        </Button>
+      ) : (
+        <>
+          <Button
+            type="submit"
+            name="intent"
+            value="magic"
+            disabled={pending}
+            className="w-full"
+          >
+            {pending ? "Please wait…" : "Email me a login link"}
+          </Button>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-3">
+            <button
+              type="button"
+              className="w-full text-left text-sm font-medium text-slate-800"
+              onClick={() => setShowPasswordLogin((v) => !v)}
+              aria-expanded={showPasswordLogin}
+            >
+              {showPasswordLogin ? "Hide" : "Show"} clinic staff / password login
+            </button>
+            {showPasswordLogin ? (
+              <div className="mt-3 space-y-3">
+                <p className="text-xs leading-relaxed text-slate-600">
+                  Doctors and admins use the password set when the clinic
+                  provisioned their Supabase Auth user. New patients should use
+                  the email link above.
+                </p>
+                <div>
+                  <Label htmlFor="password">Password</Label>
+                  <Input
+                    id="password"
+                    name="password"
+                    type="password"
+                    autoComplete="current-password"
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Clinic password"
+                  />
+                </div>
+                <Button
+                  type="submit"
+                  name="intent"
+                  value="password"
+                  variant="secondary"
+                  disabled={pending}
+                  className="w-full"
+                >
+                  {pending ? "Please wait…" : "Log in with password"}
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        </>
+      )}
 
       {mode === "login" && showDemoHint ? (
         <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/90 px-3 py-3">
@@ -146,6 +188,7 @@ export function AuthForm({
             onClick={() => {
               setEmail(DEMO_EMAIL);
               setPassword(DEMO_PASSWORD);
+              setShowPasswordLogin(true);
             }}
           >
             Fill demo login

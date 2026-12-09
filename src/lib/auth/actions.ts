@@ -1,6 +1,7 @@
 "use server";
 
 import bcrypt from "bcryptjs";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isAdminEmail, postAuthHomePath } from "@/lib/auth/admin-emails";
@@ -18,12 +19,17 @@ import { isSupabaseConfigured } from "@/lib/mode";
 import { createClient } from "@/lib/supabase/server";
 import { randomUUID } from "crypto";
 
-const credentialsSchema = z.object({
+const signupSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(6, "Password must be at least 6 characters"),
   name: z.string().min(1).max(80).optional(),
   gender: z.enum(["male", "female"]).optional(),
   phone: z.string().min(1).max(30).optional(),
+});
+
+const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().optional(),
+  intent: z.enum(["magic", "password"]).optional(),
 });
 
 export type AuthState = {
@@ -31,13 +37,40 @@ export type AuthState = {
   success?: string;
 };
 
+function friendlyAuthError(message: string): string {
+  const msg = message.toLowerCase();
+  if (msg.includes("rate limit") || msg.includes("email rate limit")) {
+    return "Too many emails sent just now. Wait about a minute, then try again.";
+  }
+  if (msg.includes("already registered") || msg.includes("already been registered")) {
+    return "An account with this email already exists. Try logging in with a magic link.";
+  }
+  if (msg.includes("signups not allowed") || msg.includes("signup is disabled")) {
+    return "New signups are disabled in Supabase Auth. Ask the clinic to enable email signups.";
+  }
+  return message;
+}
+
+async function appOrigin(): Promise<string> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const proto = h.get("x-forwarded-proto") ?? "http";
+  if (host) return `${proto}://${host}`;
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured) return configured.replace(/\/$/, "");
+  return "http://localhost:3000";
+}
+
+function magicLinkRedirectTo(origin: string): string {
+  return `${origin}/auth/callback`;
+}
+
 export async function signupAction(
   _prev: AuthState,
   formData: FormData,
 ): Promise<AuthState> {
-  const parsed = credentialsSchema.safeParse({
+  const parsed = signupSchema.safeParse({
     email: String(formData.get("email") ?? "").trim().toLowerCase(),
-    password: String(formData.get("password") ?? ""),
     name: String(formData.get("name") ?? "").trim() || undefined,
     gender: String(formData.get("gender") ?? "").trim() || undefined,
     phone: String(formData.get("phone") ?? "").trim() || undefined,
@@ -47,7 +80,7 @@ export async function signupAction(
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
 
-  const { email, password, name, gender } = parsed.data;
+  const { email, name, gender } = parsed.data;
   if (!gender) {
     return { error: "Please select male or female" };
   }
@@ -68,54 +101,28 @@ export async function signupAction(
 
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
-    const { data, error } = await supabase.auth.signUp({
+    const origin = await appOrigin();
+    // Passwordless patient signup: magic link creates the Auth user on click.
+    // name/gender/phone go into user_metadata → handle_new_user → patients.
+    const { error } = await supabase.auth.signInWithOtp({
       email,
-      password,
-      options: { data: { name: displayName, gender, phone } },
+      options: {
+        shouldCreateUser: true,
+        emailRedirectTo: magicLinkRedirectTo(origin),
+        data: { name: displayName, gender, phone },
+      },
     });
     if (error) {
-      const msg = error.message.toLowerCase();
-      if (msg.includes("already registered") || msg.includes("already been registered")) {
-        return { error: "An account with this email already exists. Try logging in." };
-      }
-      if (msg.includes("rate limit") || msg.includes("email rate limit")) {
-        return {
-          error:
-            "Email rate limit exceeded — Supabase Auth is throttling confirmation emails. Wait a few minutes and try again, or turn off “Confirm email” under Authentication → Providers for local testing.",
-        };
-      }
-      return { error: error.message };
+      return { error: friendlyAuthError(error.message) };
     }
 
-    if (!data.session) {
-      return {
-        success:
-          "Check your email to confirm your account, then log in. (Or disable email confirmations in Supabase Auth → Providers for local testing.)",
-      };
-    }
-
-    const userId = data.user?.id;
-    // Clinic patient details live in public.patients (not Auth-only / not for admins).
-    if (userId && !isAdminEmail(email)) {
-      const { error: patientError } = await supabase.from("patients").upsert(
-        {
-          id: userId,
-          email,
-          name: displayName,
-          gender,
-          phone,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "id" },
-      );
-      if (patientError) return { error: patientError.message };
-    }
-
-    // Patients with incomplete profiles go to /onboarding; admins → /admin.
-    redirect(postAuthHomePath(email));
+    return {
+      success:
+        "Check your email for a link to finish creating your account. After you open it, you'll continue to onboarding.",
+    };
   }
 
-  const passwordHash = await bcrypt.hash(password, 10);
+  // Local JSON mode: no email delivery — create the patient and sign in immediately.
   const now = new Date().toISOString();
   const id = randomUUID();
 
@@ -128,7 +135,7 @@ export async function signupAction(
         id,
         email,
         name: displayName,
-        password_hash: passwordHash,
+        password_hash: null,
         created_at: now,
       });
       // Admins/doctors are users only — not written into patients.
@@ -179,9 +186,10 @@ export async function loginAction(
   _prev: AuthState,
   formData: FormData,
 ): Promise<AuthState> {
-  const parsed = credentialsSchema.safeParse({
+  const parsed = loginSchema.safeParse({
     email: String(formData.get("email") ?? "").trim().toLowerCase(),
-    password: String(formData.get("password") ?? ""),
+    password: String(formData.get("password") ?? "") || undefined,
+    intent: String(formData.get("intent") ?? "").trim() || undefined,
   });
 
   if (!parsed.success) {
@@ -189,7 +197,95 @@ export async function loginAction(
   }
 
   const { email, password } = parsed.data;
+  const intent =
+    parsed.data.intent ?? (password ? "password" : "magic");
 
+  if (intent === "password") {
+    if (!password || password.length < 6) {
+      return { error: "Enter your clinic password (at least 6 characters)." };
+    }
+    return loginWithPassword(email, password);
+  }
+
+  return loginWithMagicLink(email);
+}
+
+async function loginWithMagicLink(email: string): Promise<AuthState> {
+  if (isSupabaseConfigured()) {
+    if (email.endsWith("@nutritrack.local")) {
+      return {
+        error:
+          "Demo emails (@nutritrack.local) exist only in local JSON mode. Create an account with Sign up, or set DATA_MODE=local in .env.local and restart to use coach@ / demo@ credentials.",
+      };
+    }
+    const supabase = await createClient();
+    const origin = await appOrigin();
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: {
+        shouldCreateUser: false,
+        emailRedirectTo: magicLinkRedirectTo(origin),
+      },
+    });
+    if (error) {
+      const msg = error.message.toLowerCase();
+      if (
+        msg.includes("signups not allowed") ||
+        msg.includes("user not found") ||
+        msg.includes("unable to validate")
+      ) {
+        return {
+          error:
+            "No account found for that email. Create an account first, or ask the clinic if you need a staff login.",
+        };
+      }
+      return { error: friendlyAuthError(error.message) };
+    }
+    return {
+      success:
+        "Check your email for a login link. Open it on this device to continue.",
+    };
+  }
+
+  // Local mode: passwordless patients sign in by email only (no SMTP).
+  try {
+    const { readStore } = await import("@/lib/local/db");
+    const store = await readStore();
+    const user = store.users.find((u) => u.email === email);
+    if (!user) {
+      return { error: "No account found for that email. Create an account first." };
+    }
+    if (user.password_hash) {
+      return {
+        error:
+          "This account uses a password. Expand “Clinic staff / password login” and sign in with your password.",
+      };
+    }
+
+    const token = await createSessionToken({
+      id: user.id,
+      email: user.email,
+      name: user.name,
+    });
+    await setSessionCookie(token);
+  } catch (error) {
+    if (error instanceof StoreWriteError) {
+      return { error: error.message };
+    }
+    return {
+      error:
+        error instanceof Error
+          ? error.message
+          : "Could not load local account data",
+    };
+  }
+  redirect(postAuthHomePath(email));
+}
+
+async function loginWithPassword(
+  email: string,
+  password: string,
+): Promise<AuthState> {
   if (isSupabaseConfigured()) {
     if (email.endsWith("@nutritrack.local")) {
       return {
@@ -202,15 +298,18 @@ export async function loginAction(
     if (error) {
       const msg = error.message.toLowerCase();
       if (msg.includes("invalid login") || msg.includes("invalid credentials")) {
-        return { error: "Wrong email or password. Check your details and try again." };
+        return {
+          error:
+            "Wrong email or password. Patients: use “Email me a login link” instead. Clinic staff: check the password set in Supabase Auth.",
+        };
       }
       if (msg.includes("email not confirmed")) {
         return {
           error:
-            "Confirm your email before logging in (check inbox), or disable confirmations in Supabase Auth for testing.",
+            "Confirm your email before logging in (check inbox for the magic link), or adjust email confirmations in Supabase Auth for testing.",
         };
       }
-      return { error: error.message };
+      return { error: friendlyAuthError(error.message) };
     }
     redirect(postAuthHomePath(email));
   }
@@ -219,7 +318,14 @@ export async function loginAction(
     const { readStore } = await import("@/lib/local/db");
     const store = await readStore();
     const user = store.users.find((u) => u.email === email);
-    if (!user) return { error: "Invalid email or password" };
+    if (!user || !user.password_hash) {
+      return {
+        error:
+          user && !user.password_hash
+            ? "This account has no password. Use “Email me a login link” (instant in local mode)."
+            : "Invalid email or password",
+      };
+    }
 
     const ok = await bcrypt.compare(password, user.password_hash);
     if (!ok) return { error: "Invalid email or password" };
