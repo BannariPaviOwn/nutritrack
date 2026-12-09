@@ -58,7 +58,8 @@ export function getDataBackendStatus(): DataBackendStatus {
     hint =
       "DATA_MODE is supabase but NEXT_PUBLIC_SUPABASE_URL / ANON_KEY are missing. Add keys from your Supabase project (see README), then restart the app. Falling back to local JSON until then.";
   } else if (mode === "supabase") {
-    hint = "Saving to your Supabase project (Postgres + Auth).";
+    hint =
+      "Saving to your Supabase project (Postgres + Auth). Demo emails like demo@nutritrack.local / coach@nutritrack.local only work when DATA_MODE=local — sign up a real account here, or switch to local for demos.";
   } else if (requested?.toLowerCase() === "local") {
     hint =
       "Local JSON mode (DATA_MODE=local). For durable cloud storage, set Supabase URL + anon key and DATA_MODE=supabase (or leave DATA_MODE unset once keys are present).";

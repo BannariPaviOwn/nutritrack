@@ -13,7 +13,9 @@ export default function LoginPage() {
       <div>
         <h1 className="text-xl font-semibold text-slate-900">Welcome back</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Log in to continue tracking weight, meals, and daily metrics.
+          {mode === "supabase"
+            ? "Log in with the email you signed up in Supabase Auth (not the local demo addresses)."
+            : "Log in to continue tracking weight, meals, and daily metrics."}
         </p>
       </div>
       {status.misconfigured ? <DataModeBanner /> : null}

@@ -22,6 +22,13 @@ export function DataModeBanner({
       <p className="text-center text-xs text-slate-500">
         Storage:{" "}
         <span className="font-medium text-slate-700">{status.label}</span>
+        {status.mode === "supabase" ? (
+          <>
+            {" "}
+            — demo@ / coach@nutritrack.local need{" "}
+            <span className="font-medium text-slate-600">DATA_MODE=local</span>
+          </>
+        ) : null}
       </p>
     );
   }

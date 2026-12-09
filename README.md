@@ -43,6 +43,11 @@ Seeded from `data/templates/demo-store.json` and kept available in `data/store.j
 | `demo@nutritrack.local` | `demo1234` | Sample patient with weight / sugar / food / measures / steps |
 | `coach@nutritrack.local` | `coach1234` | Sample coach — add to `ADMIN_EMAILS` so login lands on `/admin` (patient roster) instead of `/today` |
 
+These emails **do not exist in Supabase Auth**. If the login footer shows **Storage: Supabase** (keys present / auto mode), `coach@` / `demo@` will fail. Either:
+
+- **Stay on Supabase:** Sign up a real email, set `ADMIN_EMAILS=you@example.com`, insert that email into `public.app_admins`, restart, then log in; or
+- **Use demos:** set `DATA_MODE=local` in `.env.local`, restart `npm run dev`, then log in with `coach@nutritrack.local` / `coach1234`.
+
 Local data: `data/store.json` (gitignored). On **Vercel**, writes go to `/tmp` (ephemeral).
 
 ## Supabase setup (recommended — real DB persistence)
@@ -186,3 +191,5 @@ npm run keepalive:supabase  # Free-tier keep-alive ping (needs Supabase URL + an
 - Free-tier Supabase pauses after ~7 idle days — enable the keep-alive Action/secrets or upgrade to Pro (see above)
 - Existing local users without food likes / starting weight are prompted on `/onboarding`
 - A local account (e.g. previously signed up under `DATA_MODE=local`) does **not** automatically exist in Supabase — sign up again after connecting keys
+- **Wrong email or password** with **Storage: Supabase** while typing `*@nutritrack.local` → those demos are local-only; use Sign up or `DATA_MODE=local` (see Demo accounts above)
+- `ADMIN_EMAILS` must be `KEY=value` (e.g. `ADMIN_EMAILS=you@example.com`). A missing `=` means the UI admin gate never matches your email

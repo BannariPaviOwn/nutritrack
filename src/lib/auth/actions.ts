@@ -151,6 +151,12 @@ export async function loginAction(
   const { email, password } = parsed.data;
 
   if (isSupabaseConfigured()) {
+    if (email.endsWith("@nutritrack.local")) {
+      return {
+        error:
+          "Demo emails (@nutritrack.local) exist only in local JSON mode. Create an account with Sign up, or set DATA_MODE=local in .env.local and restart to use coach@ / demo@ credentials.",
+      };
+    }
     const supabase = await createClient();
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {

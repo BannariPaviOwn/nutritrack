@@ -136,6 +136,22 @@ export function AuthForm({
         </div>
       ) : null}
 
+      {mode === "login" && !showDemoHint ? (
+        <p className="rounded-xl border border-slate-200 bg-slate-50/90 px-3 py-2 text-xs leading-relaxed text-slate-600">
+          Cloud auth is on — <span className="font-medium">demo@</span> /{" "}
+          <span className="font-medium">coach@nutritrack.local</span> will not
+          work here.{" "}
+          <Link
+            href="/signup"
+            className="font-semibold text-teal-800 underline-offset-2 hover:underline"
+          >
+            Create an account
+          </Link>
+          , or set <span className="font-medium">DATA_MODE=local</span> in{" "}
+          <span className="font-medium">.env.local</span> and restart for demos.
+        </p>
+      ) : null}
+
       <p className="text-center text-sm text-slate-600">
         {mode === "login" ? (
           <>

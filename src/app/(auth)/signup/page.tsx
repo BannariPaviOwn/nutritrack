@@ -24,6 +24,14 @@ export default function SignupPage() {
           across devices.
         </p>
       ) : null}
+      {status.mode === "supabase" && !status.misconfigured ? (
+        <p className="rounded-xl border border-teal-200/80 bg-teal-50/80 px-3 py-2 text-xs leading-relaxed text-teal-950">
+          Signing up creates a real Supabase Auth user. For coach/admin access,
+          put that email in <span className="font-semibold">ADMIN_EMAILS</span>{" "}
+          and insert it into <span className="font-semibold">public.app_admins</span>{" "}
+          (see README).
+        </p>
+      ) : null}
       <AuthForm mode="signup" />
       <DataModeBanner compact />
     </div>
