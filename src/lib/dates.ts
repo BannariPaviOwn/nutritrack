@@ -14,6 +14,20 @@ export function toISODate(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+/** True when `isoDate` is after the app's local "today" (YYYY-MM-DD compare). */
+export function isFutureDate(isoDate: string): boolean {
+  return isoDate > todayISO();
+}
+
+export const FUTURE_LOG_DATE_MESSAGE =
+  "You can only log today or past dates — future dates aren't allowed.";
+
+/** Clamp a selected calendar day so logging never targets a future date. */
+export function clampToLoggableDate(isoDate: string): string {
+  const today = todayISO();
+  return isoDate > today ? today : isoDate;
+}
+
 export function formatDisplayDate(isoDate: string): string {
   const date = parseISODate(isoDate);
   return date.toLocaleDateString(undefined, {

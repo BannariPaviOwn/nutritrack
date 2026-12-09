@@ -4,7 +4,11 @@ import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/current-user";
-import { todayISO } from "@/lib/dates";
+import {
+  FUTURE_LOG_DATE_MESSAGE,
+  isFutureDate,
+  todayISO,
+} from "@/lib/dates";
 import { readStore, StoreWriteError, updateStore } from "@/lib/local/db";
 import { deleteLocalMealPhoto, saveMealPhoto } from "@/lib/meal-photos";
 import { isSupabaseConfigured } from "@/lib/mode";
@@ -100,6 +104,10 @@ export async function addFoodAction(
 
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid meal" };
+  }
+
+  if (isFutureDate(parsed.data.logged_on)) {
+    return { error: FUTURE_LOG_DATE_MESSAGE };
   }
 
   const photoEntry = formData.get("photo");

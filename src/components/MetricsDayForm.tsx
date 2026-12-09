@@ -10,6 +10,7 @@ import type { DailyMetric, HeightUnit, WeightUnit } from "@/lib/types";
 import { HeightFields } from "@/components/HeightFields";
 import { UnitToggle } from "@/components/UnitToggle";
 import { Alert, Button, Input, Label, Textarea } from "@/components/ui";
+import { FUTURE_LOG_DATE_MESSAGE } from "@/lib/dates";
 import {
   fromDisplayWeight,
   normalizeHeightUnit,
@@ -30,12 +31,15 @@ export function MetricsDayForm({
   profileHeightCm,
   heightUnit: initialHeightUnit,
   weightUnit: initialWeightUnit,
+  readOnly = false,
 }: {
   date: string;
   metric: DailyMetric | null;
   profileHeightCm: number | null;
   heightUnit: HeightUnit;
   weightUnit: WeightUnit;
+  /** When true (future day), show a message and block submit. */
+  readOnly?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(
     upsertDailyMetricsAction,
@@ -152,13 +156,14 @@ export function MetricsDayForm({
         )}
       </div>
 
+      {readOnly ? <Alert>{FUTURE_LOG_DATE_MESSAGE}</Alert> : null}
       {state.error ? <Alert>{state.error}</Alert> : null}
       {state.success ? (
         <Alert tone="success">
           {state.success}. You can pick another day on the calendar above.
         </Alert>
       ) : null}
-      <Button type="submit" disabled={pending} className="w-full">
+      <Button type="submit" disabled={pending || readOnly} className="w-full">
         {pending ? "Saving…" : metric ? "Update day" : "Save day"}
       </Button>
     </form>

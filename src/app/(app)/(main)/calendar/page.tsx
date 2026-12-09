@@ -9,9 +9,11 @@ import {
 } from "@/lib/data/metrics";
 import { getProfile } from "@/lib/data/profiles";
 import {
+  clampToLoggableDate,
   endOfMonth,
   formatDisplayDate,
   formatMonthLabel,
+  isFutureDate,
   listMonthGrid,
   shiftMonth,
   startOfMonth,
@@ -41,11 +43,15 @@ function parseDayParam(
   monthAnchor: string,
 ): string {
   const value = Array.isArray(raw) ? raw[0] : raw;
-  if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return clampToLoggableDate(value);
+  }
   const today = todayISO();
   const monthStart = startOfMonth(monthAnchor);
   const monthEnd = endOfMonth(monthAnchor);
   if (today >= monthStart && today <= monthEnd) return today;
+  // Entirely future month: stay on today (future days aren't loggable).
+  if (monthStart > today) return today;
   return monthStart;
 }
 
@@ -128,6 +134,7 @@ export default async function CalendarPage({
             const entry = byDate.get(date);
             const selected = date === selectedDay;
             const isToday = date === today;
+            const future = isFutureDate(date);
             const dayNum = parseInt(date.slice(8), 10);
             const hasData = Boolean(
               entry &&
@@ -136,19 +143,37 @@ export default async function CalendarPage({
                   entry.height_cm != null),
             );
 
+            const cellClass = `relative flex aspect-square min-h-10 touch-manipulation flex-col items-center justify-center rounded-xl text-sm transition sm:min-h-14 sm:rounded-2xl ${
+              future
+                ? "cursor-not-allowed bg-slate-50 text-slate-300"
+                : selected
+                  ? "bg-teal-700 text-white shadow-sm shadow-teal-900/20"
+                  : inMonth
+                    ? hasData
+                      ? "bg-teal-50 text-slate-900 ring-1 ring-teal-600/15 hover:bg-teal-100"
+                      : "bg-white text-slate-900 hover:bg-teal-50"
+                    : "bg-transparent text-slate-300"
+            } ${isToday && !selected && !future ? "ring-2 ring-teal-600/50" : ""}`;
+
+            if (future) {
+              return (
+                <span
+                  key={date}
+                  className={cellClass}
+                  aria-disabled="true"
+                  title="Future dates can't be logged"
+                >
+                  <span className="font-semibold">{dayNum}</span>
+                  <span className="mt-0.5 h-1.5 w-1.5 sm:mt-1" aria-hidden />
+                </span>
+              );
+            }
+
             return (
               <Link
                 key={date}
                 href={`/calendar?month=${monthKey}&day=${date}#day-log`}
-                className={`relative flex aspect-square min-h-10 touch-manipulation flex-col items-center justify-center rounded-xl text-sm transition sm:min-h-14 sm:rounded-2xl ${
-                  selected
-                    ? "bg-teal-700 text-white shadow-sm shadow-teal-900/20"
-                    : inMonth
-                      ? hasData
-                        ? "bg-teal-50 text-slate-900 ring-1 ring-teal-600/15 hover:bg-teal-100"
-                        : "bg-white text-slate-900 hover:bg-teal-50"
-                      : "bg-transparent text-slate-300"
-                } ${isToday && !selected ? "ring-2 ring-teal-600/50" : ""}`}
+                className={cellClass}
               >
                 <span className="font-semibold">{dayNum}</span>
                 {hasData ? (
@@ -168,7 +193,7 @@ export default async function CalendarPage({
 
         <p className="mt-3 text-center text-[11px] text-slate-500">
           <span className="inline-block h-1.5 w-1.5 rounded-full bg-teal-700 align-middle" />{" "}
-          Logged day · ring = today
+          Logged day · ring = today · future days unavailable
         </p>
       </Card>
 
@@ -257,6 +282,7 @@ export default async function CalendarPage({
             profileHeightCm={profile?.height_cm ?? null}
             heightUnit={heightUnit}
             weightUnit={weightUnit}
+            readOnly={isFutureDate(selectedDay)}
           />
         </Card>
       </section>

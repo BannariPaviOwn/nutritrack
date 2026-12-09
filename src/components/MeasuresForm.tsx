@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { upsertBodyAction, type BodyActionState } from "@/lib/data/body";
 import { Alert, Button, Input, Label } from "@/components/ui";
+import { todayISO } from "@/lib/dates";
 
 const initial: BodyActionState = {};
 
@@ -21,13 +22,21 @@ export function MeasuresForm({
   next?: string;
 }) {
   const [state, formAction, pending] = useActionState(upsertBodyAction, initial);
+  const maxDate = todayISO();
 
   return (
     <form action={formAction} className="space-y-4">
       {next ? <input type="hidden" name="next" value={next} /> : null}
       <div>
         <Label htmlFor="logged_on">Date</Label>
-        <Input id="logged_on" name="logged_on" type="date" defaultValue={defaultDate} required />
+        <Input
+          id="logged_on"
+          name="logged_on"
+          type="date"
+          defaultValue={defaultDate}
+          max={maxDate}
+          required
+        />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>

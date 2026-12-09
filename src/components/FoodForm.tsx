@@ -11,11 +11,13 @@ import {
   MEAL_PHOTO_PICK_MAX_BYTES,
 } from "@/lib/meal-photo-limits";
 import { Alert, Button, Input, Label, Select, Textarea } from "@/components/ui";
+import { todayISO } from "@/lib/dates";
 
 const initial: FoodActionState = {};
 
 export function FoodForm({ defaultDate }: { defaultDate: string }) {
   const [state, formAction, pending] = useActionState(addFoodAction, initial);
+  const maxDate = todayISO();
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [photoName, setPhotoName] = useState<string | null>(null);
@@ -113,7 +115,14 @@ export function FoodForm({ defaultDate }: { defaultDate: string }) {
     <form action={handleAction} className="space-y-4">
       <div>
         <Label htmlFor="logged_on">Date</Label>
-        <Input id="logged_on" name="logged_on" type="date" defaultValue={defaultDate} required />
+        <Input
+          id="logged_on"
+          name="logged_on"
+          type="date"
+          defaultValue={defaultDate}
+          max={maxDate}
+          required
+        />
       </div>
       <div>
         <Label htmlFor="meal_type">Meal</Label>

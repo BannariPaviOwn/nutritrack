@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { upsertStepsAction, type StepsActionState } from "@/lib/data/steps";
 import { Alert, Button, Input, Label } from "@/components/ui";
+import { todayISO } from "@/lib/dates";
 
 const initial: StepsActionState = {};
 
@@ -14,6 +15,7 @@ export function StepsForm({
   defaultSteps?: number | null;
 }) {
   const [state, formAction, pending] = useActionState(upsertStepsAction, initial);
+  const maxDate = todayISO();
 
   return (
     <form action={formAction} className="space-y-4">
@@ -24,6 +26,7 @@ export function StepsForm({
           name="logged_on"
           type="date"
           defaultValue={defaultDate}
+          max={maxDate}
           required
         />
       </div>

@@ -4,7 +4,11 @@ import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/current-user";
-import { todayISO } from "@/lib/dates";
+import {
+  FUTURE_LOG_DATE_MESSAGE,
+  isFutureDate,
+  todayISO,
+} from "@/lib/dates";
 import { readStore, StoreWriteError, updateStore } from "@/lib/local/db";
 import { isSupabaseConfigured } from "@/lib/mode";
 import { createClient } from "@/lib/supabase/server";
@@ -69,6 +73,7 @@ export async function upsertStepsAction(
   }
 
   const { logged_on, steps } = parsed.data;
+  if (isFutureDate(logged_on)) return { error: FUTURE_LOG_DATE_MESSAGE };
 
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
