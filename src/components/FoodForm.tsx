@@ -160,7 +160,7 @@ export function FoodForm({ defaultDate }: { defaultDate: string }) {
             type="file"
             accept="image/*"
             capture="environment"
-            className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-teal-700 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-teal-800"
+            className="block w-full max-w-full text-sm text-slate-600 file:mr-3 file:mb-1 file:rounded-lg file:border-0 file:bg-teal-700 file:px-3 file:py-2.5 file:text-sm file:font-semibold file:text-white hover:file:bg-teal-800"
             onChange={(e) => {
               void onPhotoChange(e.target.files?.[0] ?? null);
             }}

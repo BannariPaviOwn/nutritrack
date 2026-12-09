@@ -20,7 +20,7 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isPublic = publicPaths.has(pathname);
 
-  // Supabase path is opt-in via DATA_MODE=supabase + valid keys.
+  // Supabase when credentials resolve to supabase mode (explicit or auto).
   // Dynamic import keeps the Edge bundle free of Supabase when in local mode.
   if (isSupabaseConfigured()) {
     try {

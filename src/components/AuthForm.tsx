@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import {
   loginAction,
@@ -11,16 +11,35 @@ import { Alert, Button, Input, Label } from "@/components/ui";
 
 const initial: AuthState = {};
 
-export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+const DEMO_EMAIL = "demo@nutritrack.local";
+const DEMO_PASSWORD = "demo1234";
+
+export function AuthForm({
+  mode,
+  showDemoHint = false,
+}: {
+  mode: "login" | "signup";
+  /** Local JSON mode: offer one-tap demo credentials. */
+  showDemoHint?: boolean;
+}) {
   const action = mode === "login" ? loginAction : signupAction;
   const [state, formAction, pending] = useActionState(action, initial);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
   return (
     <form action={formAction} className="space-y-4">
       {mode === "signup" ? (
         <div>
-          <Label htmlFor="name">Name</Label>
-          <Input id="name" name="name" autoComplete="name" required placeholder="Alex" />
+          <Label htmlFor="name">Your name</Label>
+          <Input
+            id="name"
+            name="name"
+            autoComplete="name"
+            required
+            placeholder="Alex"
+          />
+          <p className="mt-1 text-xs text-slate-500">Shown on your Today screen.</p>
         </div>
       ) : null}
       <div>
@@ -31,6 +50,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           type="email"
           autoComplete="email"
           required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
         />
       </div>
@@ -43,8 +64,15 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           autoComplete={mode === "login" ? "current-password" : "new-password"}
           required
           minLength={6}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
           placeholder="At least 6 characters"
         />
+        {mode === "signup" ? (
+          <p className="mt-1 text-xs text-slate-500">
+            Use 6+ characters. You&apos;ll need this to sign in later.
+          </p>
+        ) : null}
       </div>
       {mode === "signup" ? (
         <fieldset>
@@ -73,24 +101,59 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               Female
             </label>
           </div>
+          <p className="mt-1.5 text-xs text-slate-500">
+            Used for your nutrition profile. You can change it later.
+          </p>
         </fieldset>
       ) : null}
       {state.error ? <Alert>{state.error}</Alert> : null}
+      {state.success ? <Alert tone="success">{state.success}</Alert> : null}
       <Button type="submit" disabled={pending} className="w-full">
-        {pending ? "Please wait…" : mode === "login" ? "Log in" : "Create account"}
+        {pending
+          ? "Please wait…"
+          : mode === "login"
+            ? "Log in"
+            : "Create account"}
       </Button>
+
+      {mode === "login" && showDemoHint ? (
+        <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/90 px-3 py-3">
+          <p className="text-xs leading-relaxed text-slate-600">
+            Trying the app without signing up? Use the local demo account
+            (data stays on this machine until you connect Supabase).
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            className="mt-2 w-full !min-h-11 text-sm"
+            onClick={() => {
+              setEmail(DEMO_EMAIL);
+              setPassword(DEMO_PASSWORD);
+            }}
+          >
+            Fill demo login
+          </Button>
+        </div>
+      ) : null}
+
       <p className="text-center text-sm text-slate-600">
         {mode === "login" ? (
           <>
             New here?{" "}
-            <Link href="/signup" className="font-semibold text-teal-800 underline-offset-2 hover:underline">
-              Sign up
+            <Link
+              href="/signup"
+              className="font-semibold text-teal-800 underline-offset-2 hover:underline"
+            >
+              Create an account
             </Link>
           </>
         ) : (
           <>
             Already have an account?{" "}
-            <Link href="/login" className="font-semibold text-teal-800 underline-offset-2 hover:underline">
+            <Link
+              href="/login"
+              className="font-semibold text-teal-800 underline-offset-2 hover:underline"
+            >
               Log in
             </Link>
           </>

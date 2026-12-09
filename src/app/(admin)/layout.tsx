@@ -11,12 +11,12 @@ export default async function AdminRootLayout({
   return (
     <div className="min-h-dvh bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-          <div>
+        <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5 lg:px-6">
+          <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">
               NutriTrack Admin
             </p>
-            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
               <Link
                 href="/admin"
                 className="text-lg font-semibold text-slate-900 hover:text-teal-800"
@@ -25,7 +25,7 @@ export default async function AdminRootLayout({
               </Link>
               <Link
                 href="/admin/meal-plan"
-                className="text-sm font-semibold text-teal-800 hover:text-teal-950"
+                className="inline-flex min-h-10 items-center text-sm font-semibold text-teal-800 hover:text-teal-950"
               >
                 Meal tip charts
               </Link>
@@ -33,13 +33,13 @@ export default async function AdminRootLayout({
           </div>
           <Link
             href="/today"
-            className="rounded-xl bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900 sm:w-auto"
           >
             Back to app
           </Link>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl px-4 py-6">{children}</main>
+      <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-5 lg:px-6">{children}</main>
     </div>
   );
 }

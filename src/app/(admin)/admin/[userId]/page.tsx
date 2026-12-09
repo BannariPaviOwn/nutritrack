@@ -55,7 +55,7 @@ export default async function AdminPatientDetailPage({
         action={
           <Link
             href="/admin"
-            className="rounded-xl bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900"
+            className="inline-flex min-h-11 items-center rounded-xl bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900"
           >
             All patients
           </Link>

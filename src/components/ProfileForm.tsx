@@ -8,7 +8,7 @@ import {
 import type { Profile, WeightUnit } from "@/lib/types";
 import { HeightFields } from "@/components/HeightFields";
 import { UnitToggle } from "@/components/UnitToggle";
-import { Alert, Button, Input, Label } from "@/components/ui";
+import { Alert, Button, Input, Label, Textarea } from "@/components/ui";
 import { normalizeWeightUnit, toDisplayWeight } from "@/lib/units";
 
 const initial: ProfileActionState = {};
@@ -86,37 +86,39 @@ export function ProfileForm({ profile }: { profile: Profile }) {
         onChange={setWeightUnit}
       />
 
-      <div>
-        <Label htmlFor="starting_weight_value">
-          Starting weight ({weightUnit}, optional)
-        </Label>
-        <Input
-          key={`start-${weightUnit}`}
-          id="starting_weight_value"
-          name="starting_weight_value"
-          type="number"
-          inputMode="decimal"
-          step="0.1"
-          min="1"
-          max={weightUnit === "lb" ? 1100 : 500}
-          defaultValue={startDisplay}
-        />
-      </div>
-      <div>
-        <Label htmlFor="target_weight_value">
-          Target weight ({weightUnit}, optional)
-        </Label>
-        <Input
-          key={`target-${weightUnit}`}
-          id="target_weight_value"
-          name="target_weight_value"
-          type="number"
-          inputMode="decimal"
-          step="0.1"
-          min="1"
-          max={weightUnit === "lb" ? 1100 : 500}
-          defaultValue={targetDisplay}
-        />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <Label htmlFor="starting_weight_value">
+            Starting weight ({weightUnit}, optional)
+          </Label>
+          <Input
+            key={`start-${weightUnit}`}
+            id="starting_weight_value"
+            name="starting_weight_value"
+            type="number"
+            inputMode="decimal"
+            step="0.1"
+            min="1"
+            max={weightUnit === "lb" ? 1100 : 500}
+            defaultValue={startDisplay}
+          />
+        </div>
+        <div>
+          <Label htmlFor="target_weight_value">
+            Target weight ({weightUnit}, optional)
+          </Label>
+          <Input
+            key={`target-${weightUnit}`}
+            id="target_weight_value"
+            name="target_weight_value"
+            type="number"
+            inputMode="decimal"
+            step="0.1"
+            min="1"
+            max={weightUnit === "lb" ? 1100 : 500}
+            defaultValue={targetDisplay}
+          />
+        </div>
       </div>
       <div>
         <Label htmlFor="daily_calorie_goal">Daily calorie goal (optional)</Label>
@@ -129,6 +131,27 @@ export function ProfileForm({ profile }: { profile: Profile }) {
           max="10000"
           defaultValue={profile.daily_calorie_goal ?? ""}
           placeholder="2000"
+        />
+      </div>
+      <div>
+        <Label htmlFor="food_likes">Foods you like / prefer</Label>
+        <Textarea
+          id="food_likes"
+          name="food_likes"
+          rows={3}
+          required
+          defaultValue={profile.food_likes ?? ""}
+          placeholder="e.g. oats, dal, leafy greens, yogurt"
+        />
+      </div>
+      <div>
+        <Label htmlFor="food_dislikes">Foods you avoid (optional)</Label>
+        <Textarea
+          id="food_dislikes"
+          name="food_dislikes"
+          rows={2}
+          defaultValue={profile.food_dislikes ?? ""}
+          placeholder="e.g. fried snacks, sugary drinks"
         />
       </div>
       {state.error ? <Alert>{state.error}</Alert> : null}

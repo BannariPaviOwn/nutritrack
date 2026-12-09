@@ -9,6 +9,8 @@ export type OnboardingStatus = {
   hasCompleteMeasures: boolean;
   hasHeight: boolean;
   hasGender: boolean;
+  hasWeight: boolean;
+  hasFoodLikes: boolean;
 };
 
 function isCompleteBodyLog(log: {
@@ -25,8 +27,8 @@ function isCompleteBodyLog(log: {
 }
 
 /**
- * First-time setup: gender, height, and at least one complete waist/hip/thigh log.
- * Steps are optional and not part of the gate.
+ * First-time setup: gender, height, starting weight, and food preferences.
+ * Body circumference measures remain optional (still offered on onboarding).
  */
 export async function getOnboardingStatus(): Promise<OnboardingStatus> {
   const user = await getCurrentUser();
@@ -36,6 +38,8 @@ export async function getOnboardingStatus(): Promise<OnboardingStatus> {
       hasCompleteMeasures: false,
       hasHeight: false,
       hasGender: false,
+      hasWeight: false,
+      hasFoodLikes: false,
     };
   }
 
@@ -43,11 +47,16 @@ export async function getOnboardingStatus(): Promise<OnboardingStatus> {
   const hasCompleteMeasures = logs.some(isCompleteBodyLog);
   const hasHeight = profile?.height_cm != null && profile.height_cm > 0;
   const hasGender = profile?.gender === "male" || profile?.gender === "female";
+  const hasWeight =
+    profile?.starting_weight_kg != null && profile.starting_weight_kg > 0;
+  const hasFoodLikes = Boolean(profile?.food_likes?.trim());
 
   return {
-    complete: hasCompleteMeasures && hasHeight && hasGender,
+    complete: hasGender && hasHeight && hasWeight && hasFoodLikes,
     hasCompleteMeasures,
     hasHeight,
     hasGender,
+    hasWeight,
+    hasFoodLikes,
   };
 }

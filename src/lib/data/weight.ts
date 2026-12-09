@@ -4,6 +4,7 @@ import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { calcBmi } from "@/lib/bmi";
 import { todayISO } from "@/lib/dates";
 import { readStore, StoreWriteError, updateStore } from "@/lib/local/db";
 import { isSupabaseConfigured } from "@/lib/mode";
@@ -89,6 +90,8 @@ export async function upsertWeightAction(
 
   const { logged_on } = parsed.data;
 
+  const now = new Date().toISOString();
+
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
     const { error: upsertError } = await supabase.from("weight_logs").upsert(
@@ -101,10 +104,45 @@ export async function upsertWeightAction(
     );
     if (upsertError) return { error: upsertError.message };
 
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("height_cm")
+      .eq("id", user.id)
+      .maybeSingle();
+    const { data: existingMetric } = await supabase
+      .from("daily_metrics")
+      .select("height_cm, sugar_mg_dl, notes")
+      .eq("user_id", user.id)
+      .eq("logged_on", logged_on)
+      .maybeSingle();
+
+    const heightCm =
+      existingMetric?.height_cm != null
+        ? Number(existingMetric.height_cm)
+        : profile?.height_cm != null
+          ? Number(profile.height_cm)
+          : null;
+    const bmi =
+      heightCm != null ? calcBmi(parsed.data.weight_kg, heightCm) : null;
+
+    await supabase.from("daily_metrics").upsert(
+      {
+        user_id: user.id,
+        logged_on,
+        weight_kg: parsed.data.weight_kg,
+        height_cm: existingMetric?.height_cm ?? null,
+        sugar_mg_dl: existingMetric?.sugar_mg_dl ?? null,
+        bmi,
+        notes: existingMetric?.notes ?? null,
+        updated_at: now,
+      },
+      { onConflict: "user_id,logged_on" },
+    );
+
     // Persist preference when user logs in a different unit.
     await supabase
       .from("profiles")
-      .update({ weight_unit: weightUnit, updated_at: new Date().toISOString() })
+      .update({ weight_unit: weightUnit, updated_at: now })
       .eq("id", user.id);
   } else {
     try {
@@ -120,13 +158,39 @@ export async function upsertWeightAction(
             user_id: user.id,
             logged_on,
             weight_kg: parsed.data.weight_kg,
-            created_at: new Date().toISOString(),
+            created_at: now,
           });
         }
         const profile = store.profiles.find((p) => p.id === user.id);
         if (profile) {
           profile.weight_unit = weightUnit;
-          profile.updated_at = new Date().toISOString();
+          profile.updated_at = now;
+        }
+
+        if (!store.daily_metrics) store.daily_metrics = [];
+        const metric = store.daily_metrics.find(
+          (m) => m.user_id === user.id && m.logged_on === logged_on,
+        );
+        const heightCm = metric?.height_cm ?? profile?.height_cm ?? null;
+        const bmi =
+          heightCm != null ? calcBmi(parsed.data.weight_kg, heightCm) : null;
+        if (metric) {
+          metric.weight_kg = parsed.data.weight_kg;
+          metric.bmi = bmi;
+          metric.updated_at = now;
+        } else {
+          store.daily_metrics.push({
+            id: randomUUID(),
+            user_id: user.id,
+            logged_on,
+            weight_kg: parsed.data.weight_kg,
+            height_cm: null,
+            sugar_mg_dl: null,
+            bmi,
+            notes: null,
+            created_at: now,
+            updated_at: now,
+          });
         }
       });
     } catch (error) {
@@ -139,6 +203,7 @@ export async function upsertWeightAction(
   revalidatePath("/today");
   revalidatePath("/history");
   revalidatePath("/profile");
+  revalidatePath("/calendar");
   return { success: "Weight saved" };
 }
 
@@ -148,7 +213,42 @@ export async function deleteWeightAction(id: string): Promise<void> {
 
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
-    await supabase.from("weight_logs").delete().eq("id", id).eq("user_id", user.id);
+    const { data: deleted } = await supabase
+      .from("weight_logs")
+      .delete()
+      .eq("id", id)
+      .eq("user_id", user.id)
+      .select("logged_on")
+      .maybeSingle();
+
+    // Keep calendar metrics in sync when weight history is removed.
+    if (deleted?.logged_on) {
+      const { data: metric } = await supabase
+        .from("daily_metrics")
+        .select("id, height_cm, sugar_mg_dl, notes")
+        .eq("user_id", user.id)
+        .eq("logged_on", deleted.logged_on)
+        .maybeSingle();
+      if (metric) {
+        if (metric.height_cm == null && metric.sugar_mg_dl == null) {
+          await supabase
+            .from("daily_metrics")
+            .delete()
+            .eq("id", metric.id)
+            .eq("user_id", user.id);
+        } else {
+          await supabase
+            .from("daily_metrics")
+            .update({
+              weight_kg: null,
+              bmi: null,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", metric.id)
+            .eq("user_id", user.id);
+        }
+      }
+    }
   } else {
     await updateStore((store) => {
       store.weight_logs = store.weight_logs.filter(

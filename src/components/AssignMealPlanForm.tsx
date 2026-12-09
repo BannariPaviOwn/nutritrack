@@ -45,7 +45,7 @@ export function AssignMealPlanForm({
           ))}
         </Select>
       </div>
-      <Button type="submit" variant="secondary" disabled={pending}>
+      <Button type="submit" variant="secondary" className="w-full sm:w-auto" disabled={pending}>
         {pending ? "Saving…" : "Save assignment"}
       </Button>
     </form>

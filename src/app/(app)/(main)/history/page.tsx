@@ -4,9 +4,11 @@ import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { listBodyLogs } from "@/lib/data/body";
 import { listFoodLogs } from "@/lib/data/food";
+import { listDailyMetrics } from "@/lib/data/metrics";
 import { getProfile } from "@/lib/data/profiles";
 import { listStepLogs } from "@/lib/data/steps";
 import { listWeightLogs } from "@/lib/data/weight";
+import { bmiCategory } from "@/lib/bmi";
 import { formatDisplayDate } from "@/lib/dates";
 import { formatWeight, normalizeWeightUnit } from "@/lib/units";
 import { redirect } from "next/navigation";
@@ -15,11 +17,12 @@ export default async function HistoryPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const [weights, meals, bodies, steps, profile] = await Promise.all([
+  const [weights, meals, bodies, steps, metrics, profile] = await Promise.all([
     listWeightLogs(15),
     listFoodLogs(15),
     listBodyLogs(15),
     listStepLogs(15),
+    listDailyMetrics(15),
     getProfile(),
   ]);
   const weightUnit = normalizeWeightUnit(profile?.weight_unit);
@@ -28,13 +31,13 @@ export default async function HistoryPage() {
     <div>
       <PageHeader
         title="History"
-        subtitle="Recent weight, measures, steps, and meals."
+        subtitle="Recent weight, sugar, measures, steps, and meals."
         action={
           <Link
-            href="/today"
-            className="rounded-xl bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900"
+            href="/calendar"
+            className="inline-flex min-h-11 items-center rounded-xl bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900"
           >
-            Today
+            Calendar
           </Link>
         }
       />
@@ -44,8 +47,56 @@ export default async function HistoryPage() {
         <Link href="/today" className="font-semibold text-teal-800">
           Today
         </Link>
+        . Log sugar and BMI on{" "}
+        <Link href="/calendar" className="font-semibold text-teal-800">
+          Calendar
+        </Link>
         .
       </p>
+
+      <section className="mb-6">
+        <h2 className="mb-3 text-lg font-semibold text-slate-900">
+          Daily metrics (weight / sugar / BMI)
+        </h2>
+        {metrics.length === 0 ? (
+          <EmptyState>No daily metrics yet.</EmptyState>
+        ) : (
+          <ul className="space-y-2">
+            {metrics.map((log) => (
+              <li key={log.id}>
+                <Card className="!py-3">
+                  <p className="text-sm text-slate-500">
+                    {formatDisplayDate(log.logged_on)}
+                  </p>
+                  <p className="mt-1 flex flex-wrap gap-x-1.5 gap-y-0.5 text-sm font-medium text-slate-900">
+                    <span>
+                      {log.weight_kg != null
+                        ? formatWeight(log.weight_kg, weightUnit)
+                        : "No weight"}
+                    </span>
+                    <span className="text-slate-300" aria-hidden>
+                      ·
+                    </span>
+                    <span>
+                      {log.sugar_mg_dl != null
+                        ? `${log.sugar_mg_dl} mg/dL`
+                        : "No sugar"}
+                    </span>
+                    <span className="text-slate-300" aria-hidden>
+                      ·
+                    </span>
+                    <span>
+                      {log.bmi != null
+                        ? `BMI ${log.bmi} (${bmiCategory(log.bmi)})`
+                        : "No BMI"}
+                    </span>
+                  </p>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section className="mb-6">
         <h2 className="mb-3 text-lg font-semibold text-slate-900">Weights</h2>

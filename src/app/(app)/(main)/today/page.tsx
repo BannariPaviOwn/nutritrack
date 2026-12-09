@@ -100,25 +100,25 @@ export default async function TodayPage({
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Link
           href="/calendar"
-          className="inline-flex min-h-12 flex-col items-center justify-center rounded-2xl bg-teal-700 px-2 text-center text-xs font-semibold text-white"
+          className="inline-flex min-h-12 touch-manipulation flex-col items-center justify-center rounded-2xl bg-teal-700 px-2 text-center text-xs font-semibold text-white sm:text-sm"
         >
           Log metrics
         </Link>
         <Link
           href="/food"
-          className="inline-flex min-h-12 flex-col items-center justify-center rounded-2xl bg-teal-50 px-2 text-center text-xs font-semibold text-teal-900 ring-1 ring-teal-200"
+          className="inline-flex min-h-12 touch-manipulation flex-col items-center justify-center rounded-2xl bg-teal-50 px-2 text-center text-xs font-semibold text-teal-900 ring-1 ring-teal-200 sm:text-sm"
         >
           Add meal
         </Link>
         <Link
           href="/meal-plan"
-          className="inline-flex min-h-12 flex-col items-center justify-center rounded-2xl bg-teal-50 px-2 text-center text-xs font-semibold text-teal-900 ring-1 ring-teal-200"
+          className="inline-flex min-h-12 touch-manipulation flex-col items-center justify-center rounded-2xl bg-teal-50 px-2 text-center text-xs font-semibold text-teal-900 ring-1 ring-teal-200 sm:text-sm"
         >
           Meal tips
         </Link>
         <Link
           href="/weight"
-          className="inline-flex min-h-12 flex-col items-center justify-center rounded-2xl bg-teal-50 px-2 text-center text-xs font-semibold text-teal-900 ring-1 ring-teal-200"
+          className="inline-flex min-h-12 touch-manipulation flex-col items-center justify-center rounded-2xl bg-teal-50 px-2 text-center text-xs font-semibold text-teal-900 ring-1 ring-teal-200 sm:text-sm"
         >
           Log weight
         </Link>
@@ -524,7 +524,7 @@ async function PeriodView({
                 <li key={date}>
                   <Card className={`!py-3 ${isToday ? "ring-1 ring-teal-600/30" : ""}`}>
                     <div className="flex items-center justify-between gap-2">
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <p className="text-sm font-semibold text-slate-900">
                           {range === "week"
                             ? `${formatShortWeekday(date)} ${parseInt(date.slice(8), 10)}`
@@ -535,14 +535,22 @@ async function PeriodView({
                             </span>
                           ) : null}
                         </p>
-                        <p className="mt-0.5 text-sm text-slate-600">
-                          {w ? formatWeight(w.weight_kg, weightUnit) : "No weight"}
-                          <span className="mx-1.5 text-slate-300">·</span>
-                          {hasAny ? `${cals} kcal` : "No calories"}
-                          <span className="mx-1.5 text-slate-300">·</span>
-                          {s ? `${formatSteps(s.steps)} steps` : "No steps"}
-                          <span className="mx-1.5 text-slate-300">·</span>
-                          {dayMeals.length} meal{dayMeals.length === 1 ? "" : "s"}
+                        <p className="mt-0.5 flex flex-wrap gap-x-1.5 gap-y-0.5 text-sm text-slate-600">
+                          <span>{w ? formatWeight(w.weight_kg, weightUnit) : "No weight"}</span>
+                          <span className="text-slate-300" aria-hidden>
+                            ·
+                          </span>
+                          <span>{hasAny ? `${cals} kcal` : "No calories"}</span>
+                          <span className="text-slate-300" aria-hidden>
+                            ·
+                          </span>
+                          <span>{s ? `${formatSteps(s.steps)} steps` : "No steps"}</span>
+                          <span className="text-slate-300" aria-hidden>
+                            ·
+                          </span>
+                          <span>
+                            {dayMeals.length} meal{dayMeals.length === 1 ? "" : "s"}
+                          </span>
                         </p>
                         {b ? (
                           <p className="mt-0.5 text-xs text-slate-500">

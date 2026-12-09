@@ -15,7 +15,7 @@ export default async function AdminMealPlanListPage() {
         action={
           <Link
             href="/admin/meal-plan/new"
-            className="rounded-xl bg-teal-700 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-800"
+            className="inline-flex min-h-11 items-center rounded-xl bg-teal-700 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-800"
           >
             New chart
           </Link>

@@ -30,7 +30,7 @@ function MealBlock({
           </span>
         ) : null}
       </p>
-      <p className="mt-0.5 text-sm text-slate-800">
+      <p className="mt-0.5 break-words text-sm text-slate-800">
         {value?.trim() || "—"}
       </p>
     </div>
@@ -56,8 +56,8 @@ export function MealPlanView({ chart }: { chart: MealTipChartWithDays }) {
         </Card>
       )}
 
-      {/* Mobile / default: day cards */}
-      <ul className="space-y-3 lg:hidden">
+      {/* Phone / tablet: day cards (readable without horizontal scroll) */}
+      <ul className="space-y-3 xl:hidden">
         {WEEKDAY_KEYS.map((day) => {
           const row = dayRow(chart, day);
           const isToday = day === todayKey;
@@ -78,7 +78,7 @@ export function MealPlanView({ chart }: { chart: MealTipChartWithDays }) {
                     </span>
                   ) : null}
                 </div>
-                <div className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <MealBlock
                     label="Breakfast"
                     note={chart.breakfast_note}
@@ -95,11 +95,11 @@ export function MealPlanView({ chart }: { chart: MealTipChartWithDays }) {
                     note={chart.dinner_note}
                     value={row?.dinner}
                   />
-                  <div className="rounded-xl bg-sky-50/80 px-3 py-2">
+                  <div className="rounded-xl bg-sky-50/80 px-3 py-2 sm:col-span-2">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-sky-900/80">
                       Infused water / juice
                     </p>
-                    <p className="mt-0.5 text-sm font-medium text-sky-950">
+                    <p className="mt-0.5 break-words text-sm font-medium text-sky-950">
                       {row?.drink_tip?.trim() || "—"}
                     </p>
                   </div>
@@ -110,12 +110,12 @@ export function MealPlanView({ chart }: { chart: MealTipChartWithDays }) {
         })}
       </ul>
 
-      {/* Desktop: readable week table */}
-      <div className="hidden overflow-x-auto rounded-2xl border border-teal-900/8 bg-white shadow-sm lg:block">
-        <table className="min-w-full text-left text-sm">
+      {/* Wide desktop: week table (needs room; shell is lg:max-w-4xl) */}
+      <div className="hidden overflow-x-auto rounded-2xl border border-teal-900/8 bg-white shadow-sm xl:block">
+        <table className="w-full min-w-[52rem] table-fixed text-left text-sm">
           <thead className="border-b border-slate-100 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
             <tr>
-              <th className="px-3 py-3 font-semibold">Day</th>
+              <th className="w-[7.5rem] px-3 py-3 font-semibold">Day</th>
               <th className="px-3 py-3 font-semibold">
                 Breakfast
                 {chart.breakfast_note ? (
@@ -141,7 +141,9 @@ export function MealPlanView({ chart }: { chart: MealTipChartWithDays }) {
                   </span>
                 ) : null}
               </th>
-              <th className="px-3 py-3 font-semibold text-sky-900">Drink tip</th>
+              <th className="w-[9rem] px-3 py-3 font-semibold text-sky-900">
+                Drink tip
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -155,7 +157,7 @@ export function MealPlanView({ chart }: { chart: MealTipChartWithDays }) {
                     isToday ? "bg-teal-50/50" : "hover:bg-slate-50/80"
                   }`}
                 >
-                  <td className="px-3 py-3 font-semibold text-slate-900">
+                  <td className="px-3 py-3 align-top font-semibold text-slate-900">
                     {WEEKDAY_LABELS[day]}
                     {isToday ? (
                       <span className="ml-2 text-[10px] font-semibold uppercase text-teal-700">
@@ -163,19 +165,19 @@ export function MealPlanView({ chart }: { chart: MealTipChartWithDays }) {
                       </span>
                     ) : null}
                   </td>
-                  <td className="px-3 py-3 text-slate-700">
+                  <td className="px-3 py-3 align-top break-words text-slate-700">
                     {row?.breakfast?.trim() || "—"}
                   </td>
-                  <td className="px-3 py-3 text-slate-700">
+                  <td className="px-3 py-3 align-top break-words text-slate-700">
                     {row?.mid_meal?.trim() || "—"}
                   </td>
-                  <td className="px-3 py-3 text-slate-700">
+                  <td className="px-3 py-3 align-top break-words text-slate-700">
                     {row?.lunch?.trim() || "—"}
                   </td>
-                  <td className="px-3 py-3 text-slate-700">
+                  <td className="px-3 py-3 align-top break-words text-slate-700">
                     {row?.dinner?.trim() || "—"}
                   </td>
-                  <td className="px-3 py-3 font-medium text-sky-950">
+                  <td className="px-3 py-3 align-top break-words font-medium text-sky-950">
                     {row?.drink_tip?.trim() || "—"}
                   </td>
                 </tr>

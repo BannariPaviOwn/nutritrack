@@ -130,54 +130,56 @@ export function MealPlanEditor({
                 <legend className="px-1 text-sm font-semibold text-teal-900">
                   {WEEKDAY_LABELS[day]}
                 </legend>
-                <div>
-                  <Label htmlFor={`day_${day}_breakfast`}>Breakfast</Label>
-                  <Textarea
-                    id={`day_${day}_breakfast`}
-                    name={`day_${day}_breakfast`}
-                    rows={2}
-                    defaultValue={row?.breakfast ?? ""}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor={`day_${day}_mid_meal`}>
-                    Mid-meal / soup (optional)
-                  </Label>
-                  <Textarea
-                    id={`day_${day}_mid_meal`}
-                    name={`day_${day}_mid_meal`}
-                    rows={2}
-                    defaultValue={row?.mid_meal ?? ""}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor={`day_${day}_lunch`}>Lunch</Label>
-                  <Textarea
-                    id={`day_${day}_lunch`}
-                    name={`day_${day}_lunch`}
-                    rows={2}
-                    defaultValue={row?.lunch ?? ""}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor={`day_${day}_dinner`}>Dinner</Label>
-                  <Textarea
-                    id={`day_${day}_dinner`}
-                    name={`day_${day}_dinner`}
-                    rows={2}
-                    defaultValue={row?.dinner ?? ""}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor={`day_${day}_drink_tip`}>
-                    Infused water / juice tip
-                  </Label>
-                  <Input
-                    id={`day_${day}_drink_tip`}
-                    name={`day_${day}_drink_tip`}
-                    defaultValue={row?.drink_tip ?? ""}
-                    placeholder="e.g. Amla + mint"
-                  />
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div>
+                    <Label htmlFor={`day_${day}_breakfast`}>Breakfast</Label>
+                    <Textarea
+                      id={`day_${day}_breakfast`}
+                      name={`day_${day}_breakfast`}
+                      rows={2}
+                      defaultValue={row?.breakfast ?? ""}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor={`day_${day}_mid_meal`}>
+                      Mid-meal / soup (optional)
+                    </Label>
+                    <Textarea
+                      id={`day_${day}_mid_meal`}
+                      name={`day_${day}_mid_meal`}
+                      rows={2}
+                      defaultValue={row?.mid_meal ?? ""}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor={`day_${day}_lunch`}>Lunch</Label>
+                    <Textarea
+                      id={`day_${day}_lunch`}
+                      name={`day_${day}_lunch`}
+                      rows={2}
+                      defaultValue={row?.lunch ?? ""}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor={`day_${day}_dinner`}>Dinner</Label>
+                    <Textarea
+                      id={`day_${day}_dinner`}
+                      name={`day_${day}_dinner`}
+                      rows={2}
+                      defaultValue={row?.dinner ?? ""}
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <Label htmlFor={`day_${day}_drink_tip`}>
+                      Infused water / juice tip
+                    </Label>
+                    <Input
+                      id={`day_${day}_drink_tip`}
+                      name={`day_${day}_drink_tip`}
+                      defaultValue={row?.drink_tip ?? ""}
+                      placeholder="e.g. Amla + mint"
+                    />
+                  </div>
                 </div>
               </fieldset>
             );

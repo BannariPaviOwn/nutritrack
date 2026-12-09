@@ -38,14 +38,14 @@ export default async function AdminPatientsPage() {
             {patients.length} patient{patients.length === 1 ? "" : "s"}
           </p>
 
-          {/* Mobile cards */}
-          <ul className="space-y-3 md:hidden">
+          {/* Phone / tablet cards — wide patient tables need room */}
+          <ul className="space-y-3 lg:hidden">
             {patients.map((p) => (
               <li key={p.id}>
-                <Link href={`/admin/${p.id}`}>
+                <Link href={`/admin/${p.id}`} className="block touch-manipulation">
                   <Card className="transition hover:border-teal-300">
                     <p className="font-semibold text-slate-900">{p.name}</p>
-                    <p className="text-sm text-slate-600">{p.email}</p>
+                    <p className="break-all text-sm text-slate-600">{p.email}</p>
                     <p className="mt-2 text-xs text-slate-500">
                       {p.gender ? p.gender : "gender —"} · ht{" "}
                       {formatHeight(
@@ -62,7 +62,7 @@ export default async function AdminPatientsPage() {
                       · W/H/T {dash(p.latest_waist_in)}/{dash(p.latest_hip_in)}/
                       {dash(p.latest_thigh_in)} · Steps {dash(p.latest_steps)}
                     </p>
-                    <p className="mt-1 text-xs text-teal-800 font-medium">
+                    <p className="mt-1 text-xs font-medium text-teal-800">
                       Open report →
                     </p>
                   </Card>
@@ -72,8 +72,8 @@ export default async function AdminPatientsPage() {
           </ul>
 
           {/* Desktop table */}
-          <div className="hidden overflow-x-auto rounded-2xl border border-teal-900/8 bg-white shadow-sm md:block">
-            <table className="min-w-full text-left text-sm">
+          <div className="hidden overflow-x-auto rounded-2xl border border-teal-900/8 bg-white shadow-sm lg:block">
+            <table className="min-w-[48rem] w-full text-left text-sm">
               <thead className="border-b border-slate-100 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-3 py-3 font-semibold">Patient</th>

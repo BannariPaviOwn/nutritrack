@@ -17,7 +17,10 @@ export default async function WeightPage() {
 
   return (
     <div>
-      <PageHeader title="Weight" subtitle="One entry per day — re-saving updates that date." />
+      <PageHeader
+        title="Weight"
+        subtitle="One entry per day. Saving also updates that day on Calendar (BMI when height is set)."
+      />
       <Card>
         <WeightForm defaultDate={todayISO()} weightUnit={weightUnit} />
       </Card>
@@ -30,14 +33,16 @@ export default async function WeightPage() {
           <ul className="space-y-2">
             {logs.map((log) => (
               <li key={log.id}>
-                <Card className="flex items-center justify-between gap-2 !py-3">
-                  <div>
+                <Card className="flex items-center justify-between gap-3 !py-3">
+                  <div className="min-w-0">
                     <p className="text-sm text-slate-500">{formatDisplayDate(log.logged_on)}</p>
                     <p className="text-lg font-semibold text-slate-900">
                       {formatWeight(log.weight_kg, weightUnit)}
                     </p>
                   </div>
-                  <DeleteWeightButton id={log.id} />
+                  <div className="shrink-0">
+                    <DeleteWeightButton id={log.id} />
+                  </div>
                 </Card>
               </li>
             ))}
