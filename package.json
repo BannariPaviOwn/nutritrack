@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "keepalive:supabase": "node scripts/supabase-keepalive.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

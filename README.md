@@ -87,6 +87,28 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 
 Supabase is used only when `DATA_MODE=supabase` **and** both URL and anon key are set. Leaving Supabase keys set while `DATA_MODE=local` keeps the JSON path.
 
+### Free-tier pause & keep-alive
+
+Supabase **Free** projects are **paused after ~7 days with no activity**. A paused project rejects API calls until you resume it in the dashboard (cold start on next request).
+
+**Practical workaround (this repo):** a lightweight health ping that touches Auth + a trivial PostgREST `select` (one `id` column; RLS may return zero rows — that is fine).
+
+| Option | How |
+| --- | --- |
+| **GitHub Actions (recommended)** | Workflow `.github/workflows/supabase-keepalive.yml` runs every **3 days** (and on demand). Add repo secrets `SUPABASE_URL` and `SUPABASE_ANON_KEY` (same values as your project URL + anon key). |
+| **Local / external cron** | `npm run keepalive:supabase` with env set (`NEXT_PUBLIC_SUPABASE_*` or `SUPABASE_URL` + `SUPABASE_ANON_KEY`). Schedule with Task Scheduler, cron, etc. |
+
+```powershell
+# Manual ping
+$env:SUPABASE_URL="https://YOUR_PROJECT.supabase.co"
+$env:SUPABASE_ANON_KEY="your-anon-key"
+npm run keepalive:supabase
+```
+
+**Production fix:** upgrade to **Supabase Pro** — paid plans do not auto-pause. Keep-alive is a Free-tier convenience only; it still respects Free limits and does not replace Pro for reliability.
+
+Do **not** commit real keys. The workflow fails clearly if secrets are missing (nothing is invented).
+
 ## Pages
 
 | Route | Purpose |
@@ -113,9 +135,10 @@ Supabase is used only when `DATA_MODE=supabase` **and** both URL and anon key ar
 ## Scripts
 
 ```powershell
-npm run dev    # development server
-npm run build  # production build
-npm run start  # run production build
+npm run dev                 # development server
+npm run build               # production build
+npm run start               # run production build
+npm run keepalive:supabase  # Free-tier keep-alive ping (needs Supabase URL + anon key)
 ```
 
 ## Meal photos
@@ -133,4 +156,5 @@ Large images are lightly compressed in the browser before upload (max ~3 MB).
 - Do not commit `.env.local`, `data/store.json`, or `data/uploads/`
 - `data/templates/demo-store.json` is tracked (demo seed only)
 - Local mode is for single-machine / demo MVP; switch to Supabase for multi-device durable hosting
+- Free-tier Supabase pauses after ~7 idle days — enable the keep-alive Action/secrets or upgrade to Pro (see above)
 - Existing local users without gender are prompted on `/onboarding` (login still works)
