@@ -9,6 +9,10 @@ import {
   createSessionToken,
   setSessionCookie,
 } from "@/lib/auth/session";
+import {
+  isValidPhone,
+  normalizePhoneInput,
+} from "@/lib/health-concerns";
 import { StoreWriteError, updateStore } from "@/lib/local/db";
 import { isSupabaseConfigured } from "@/lib/mode";
 import { createClient } from "@/lib/supabase/server";
@@ -19,6 +23,7 @@ const credentialsSchema = z.object({
   password: z.string().min(6, "Password must be at least 6 characters"),
   name: z.string().min(1).max(80).optional(),
   gender: z.enum(["male", "female"]).optional(),
+  phone: z.string().min(1).max(30).optional(),
 });
 
 export type AuthState = {
@@ -35,6 +40,7 @@ export async function signupAction(
     password: String(formData.get("password") ?? ""),
     name: String(formData.get("name") ?? "").trim() || undefined,
     gender: String(formData.get("gender") ?? "").trim() || undefined,
+    phone: String(formData.get("phone") ?? "").trim() || undefined,
   });
 
   if (!parsed.success) {
@@ -46,6 +52,18 @@ export async function signupAction(
     return { error: "Please select male or female" };
   }
 
+  const phoneRaw = parsed.data.phone ?? "";
+  if (!phoneRaw) {
+    return { error: "Enter your phone number" };
+  }
+  if (!isValidPhone(phoneRaw)) {
+    return {
+      error:
+        "Enter a valid phone number (10-digit India mobile, or include country code)",
+    };
+  }
+  const phone = normalizePhoneInput(phoneRaw);
+
   const displayName = name ?? email.split("@")[0];
 
   if (isSupabaseConfigured()) {
@@ -53,7 +71,7 @@ export async function signupAction(
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { name: displayName, gender } },
+      options: { data: { name: displayName, gender, phone } },
     });
     if (error) {
       const msg = error.message.toLowerCase();
@@ -74,7 +92,7 @@ export async function signupAction(
     if (userId) {
       const { error: profileError } = await supabase
         .from("profiles")
-        .update({ gender, name: displayName })
+        .update({ gender, name: displayName, phone })
         .eq("id", userId);
       if (profileError) return { error: profileError.message };
     }
@@ -104,6 +122,7 @@ export async function signupAction(
         email,
         name: displayName,
         gender,
+        phone,
         height_cm: null,
         height_unit: "cm",
         starting_weight_kg: null,
@@ -112,6 +131,10 @@ export async function signupAction(
         daily_calorie_goal: null,
         food_likes: null,
         food_dislikes: null,
+        health_concerns: [],
+        prior_fracture_or_surgery: null,
+        prior_surgery_notes: null,
+        intake_comments: null,
         meal_tip_chart_id: null,
         created_at: now,
         updated_at: now,

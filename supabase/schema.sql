@@ -1045,3 +1045,22 @@ begin
 end $$;
 
 -- Also available as supabase/migrations/005_meal_plan_assignments.sql
+
+-- ---------------------------------------------------------------------------
+-- Patient health intake: phone + concerns + prior surgery/fracture
+-- Also available as supabase/migrations/006_patient_health_intake.sql
+-- ---------------------------------------------------------------------------
+alter table public.profiles
+  add column if not exists phone text;
+
+alter table public.profiles
+  add column if not exists health_concerns text[] not null default '{}';
+
+alter table public.profiles
+  add column if not exists prior_fracture_or_surgery boolean;
+
+alter table public.profiles
+  add column if not exists prior_surgery_notes text;
+
+alter table public.profiles
+  add column if not exists intake_comments text;

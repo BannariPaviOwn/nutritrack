@@ -75,36 +75,53 @@ export function AuthForm({
         ) : null}
       </div>
       {mode === "signup" ? (
-        <fieldset>
-          <legend className="mb-1.5 block text-sm font-medium text-slate-700">
-            Gender
-          </legend>
-          <div className="grid grid-cols-2 gap-2">
-            <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50 has-[:checked]:text-teal-900">
-              <input
-                type="radio"
-                name="gender"
-                value="male"
-                required
-                className="accent-teal-700"
-              />
-              Male
-            </label>
-            <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50 has-[:checked]:text-teal-900">
-              <input
-                type="radio"
-                name="gender"
-                value="female"
-                required
-                className="accent-teal-700"
-              />
-              Female
-            </label>
+        <>
+          <div>
+            <Label htmlFor="phone">Phone number</Label>
+            <Input
+              id="phone"
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              required
+              placeholder="9876543210 or +91 98765 43210"
+            />
+            <p className="mt-1 text-xs text-slate-500">
+              India mobile OK — country code optional. Clinic can reach you here.
+            </p>
           </div>
-          <p className="mt-1.5 text-xs text-slate-500">
-            Used for your nutrition profile. You can change it later.
-          </p>
-        </fieldset>
+          <fieldset>
+            <legend className="mb-1.5 block text-sm font-medium text-slate-700">
+              Gender
+            </legend>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50 has-[:checked]:text-teal-900">
+                <input
+                  type="radio"
+                  name="gender"
+                  value="male"
+                  required
+                  className="accent-teal-700"
+                />
+                Male
+              </label>
+              <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50 has-[:checked]:text-teal-900">
+                <input
+                  type="radio"
+                  name="gender"
+                  value="female"
+                  required
+                  className="accent-teal-700"
+                />
+                Female
+              </label>
+            </div>
+            <p className="mt-1.5 text-xs text-slate-500">
+              Used for your nutrition profile. You can change it later.
+            </p>
+          </fieldset>
+        </>
       ) : null}
       {state.error ? <Alert>{state.error}</Alert> : null}
       {state.success ? <Alert tone="success">{state.success}</Alert> : null}

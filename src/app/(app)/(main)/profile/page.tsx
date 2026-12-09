@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DataModeBanner } from "@/components/DataModeBanner";
+import { OnboardingHealthForm } from "@/components/OnboardingHealthForm";
 import { ProfileForm } from "@/components/ProfileForm";
 import { Alert, Button, Card, PageHeader } from "@/components/ui";
 import { logoutAction } from "@/lib/auth/actions";
@@ -32,11 +33,29 @@ export default async function ProfilePage() {
     <div>
       <PageHeader
         title="Profile"
-        subtitle="Your height, goals, and food preferences — private to this account."
+        subtitle="Your height, goals, health intake, and food preferences — private to this account."
       />
       <Card>
-        <ProfileForm profile={profile} />
+        <ProfileForm profile={profile} requirePhone={!isAdmin} />
       </Card>
+
+      {!isAdmin ? (
+        <Card className="mt-4">
+          <h2 className="mb-1 text-base font-semibold text-slate-900">
+            Health intake
+          </h2>
+          <p className="mb-3 text-sm text-slate-600">
+            Concerns, prior fracture or surgery, and notes for the clinic.
+          </p>
+          <OnboardingHealthForm
+            profile={profile}
+            requirePhone={false}
+            showPhoneField={false}
+            next=""
+            submitLabel="Save health details"
+          />
+        </Card>
+      ) : null}
 
       <Card className="mt-4">
         <p className="text-sm font-semibold text-slate-900">Weekly meal tips</p>

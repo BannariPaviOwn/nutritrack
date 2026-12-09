@@ -88,6 +88,8 @@ export type Profile = {
   email: string;
   name: string;
   gender: Gender | null;
+  /** Patient phone (India-friendly; optional country code). */
+  phone: string | null;
   /** Canonical height in centimeters (always stored as cm). */
   height_cm: number | null;
   /** Display preference for height forms and labels. */
@@ -103,6 +105,14 @@ export type Profile = {
   food_likes: string | null;
   /** Foods to avoid / dislikes (optional free text). */
   food_dislikes: string | null;
+  /** Naturopathy / clinic concern keys (e.g. sugar, bp). */
+  health_concerns: string[];
+  /** Whether patient had a fracture or operation before. */
+  prior_fracture_or_surgery: boolean | null;
+  /** Details when prior_fracture_or_surgery is true. */
+  prior_surgery_notes: string | null;
+  /** Extra intake notes for the clinic. */
+  intake_comments: string | null;
   /** Assigned meal tip chart; null → use the default chart. */
   meal_tip_chart_id: string | null;
   created_at: string;

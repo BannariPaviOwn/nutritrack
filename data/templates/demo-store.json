@@ -29,6 +29,11 @@
       "daily_calorie_goal": 1800,
       "food_likes": "Oats, dal, yogurt, leafy greens, eggs",
       "food_dislikes": "Sugary sodas",
+      "phone": "9876543210",
+      "health_concerns": ["sugar", "bp", "digestion"],
+      "prior_fracture_or_surgery": false,
+      "prior_surgery_notes": null,
+      "intake_comments": "Prefers morning appointments",
       "meal_tip_chart_id": null,
       "created_at": "2026-10-01T10:00:00.000Z",
       "updated_at": "2026-10-15T12:00:00.000Z"
@@ -46,6 +51,11 @@
       "daily_calorie_goal": 2200,
       "food_likes": "Chicken, rice, fruit, nuts",
       "food_dislikes": "Deep-fried snacks",
+      "phone": null,
+      "health_concerns": [],
+      "prior_fracture_or_surgery": null,
+      "prior_surgery_notes": null,
+      "intake_comments": null,
       "meal_tip_chart_id": null,
       "created_at": "2026-10-01T10:05:00.000Z",
       "updated_at": "2026-10-15T12:00:00.000Z"

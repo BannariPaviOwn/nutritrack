@@ -15,6 +15,7 @@ import {
   listMealTipCharts,
 } from "@/lib/data/meal-plan";
 import { formatDisplayDate } from "@/lib/dates";
+import { labelForHealthConcern } from "@/lib/health-concerns";
 import {
   formatHeight,
   formatWeight,
@@ -120,6 +121,10 @@ export default async function AdminPatientDetailPage({
           {profile.email}
         </p>
         <p className="text-sm text-slate-600">
+          <span className="font-medium text-slate-800">Phone:</span>{" "}
+          {profile.phone ?? "—"}
+        </p>
+        <p className="text-sm text-slate-600">
           <span className="font-medium text-slate-800">Gender:</span>{" "}
           <span className="capitalize">{profile.gender ?? "—"}</span>
         </p>
@@ -142,6 +147,34 @@ export default async function AdminPatientDetailPage({
           <span className="font-medium text-slate-800">Calorie goal:</span>{" "}
           {profile.daily_calorie_goal ?? "—"}
         </p>
+        <p className="text-sm text-slate-600">
+          <span className="font-medium text-slate-800">Health concerns:</span>{" "}
+          {profile.health_concerns?.length
+            ? profile.health_concerns.map(labelForHealthConcern).join(", ")
+            : "—"}
+        </p>
+        <p className="text-sm text-slate-600">
+          <span className="font-medium text-slate-800">
+            Prior fracture / surgery:
+          </span>{" "}
+          {profile.prior_fracture_or_surgery == null
+            ? "—"
+            : profile.prior_fracture_or_surgery
+              ? "Yes"
+              : "No"}
+        </p>
+        {profile.prior_surgery_notes ? (
+          <p className="text-sm text-slate-600">
+            <span className="font-medium text-slate-800">Surgery notes:</span>{" "}
+            {profile.prior_surgery_notes}
+          </p>
+        ) : null}
+        {profile.intake_comments ? (
+          <p className="text-sm text-slate-600">
+            <span className="font-medium text-slate-800">Intake comments:</span>{" "}
+            {profile.intake_comments}
+          </p>
+        ) : null}
         {(profile.food_likes || profile.food_dislikes) && (
           <>
             {profile.food_likes ? (

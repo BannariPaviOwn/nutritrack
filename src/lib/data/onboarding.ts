@@ -12,6 +12,13 @@ export type OnboardingStatus = {
   hasGender: boolean;
   hasWeight: boolean;
   hasFoodLikes: boolean;
+  hasPhone: boolean;
+  hasHealthConcerns: boolean;
+  hasSurgeryAnswer: boolean;
+  /** Basics (gender/height/weight/food) are done — next is health intake. */
+  basicsComplete: boolean;
+  /** Health intake (phone if missing + concerns + surgery answer) done. */
+  healthIntakeComplete: boolean;
 };
 
 function isCompleteBodyLog(log: {
@@ -27,7 +34,7 @@ function isCompleteBodyLog(log: {
   );
 }
 
-/** Admins/doctors skip patient height/weight/food onboarding. */
+/** Admins/doctors skip patient height/weight/food/health onboarding. */
 const ADMIN_ONBOARDING_SKIP: OnboardingStatus = {
   complete: true,
   hasCompleteMeasures: true,
@@ -35,10 +42,16 @@ const ADMIN_ONBOARDING_SKIP: OnboardingStatus = {
   hasGender: true,
   hasWeight: true,
   hasFoodLikes: true,
+  hasPhone: true,
+  hasHealthConcerns: true,
+  hasSurgeryAnswer: true,
+  basicsComplete: true,
+  healthIntakeComplete: true,
 };
 
 /**
- * First-time setup: gender, height, starting weight, and food preferences.
+ * First-time setup: gender, height, starting weight, food preferences,
+ * then phone (if missing), health concerns, and prior fracture/surgery.
  * Body circumference measures remain optional (still offered on onboarding).
  * Doctors listed in ADMIN_EMAILS are treated as complete (no patient funnel).
  */
@@ -52,6 +65,11 @@ export async function getOnboardingStatus(): Promise<OnboardingStatus> {
       hasGender: false,
       hasWeight: false,
       hasFoodLikes: false,
+      hasPhone: false,
+      hasHealthConcerns: false,
+      hasSurgeryAnswer: false,
+      basicsComplete: false,
+      healthIntakeComplete: false,
     };
   }
 
@@ -66,13 +84,24 @@ export async function getOnboardingStatus(): Promise<OnboardingStatus> {
   const hasWeight =
     profile?.starting_weight_kg != null && profile.starting_weight_kg > 0;
   const hasFoodLikes = Boolean(profile?.food_likes?.trim());
+  const hasPhone = Boolean(profile?.phone?.trim());
+  const hasHealthConcerns = (profile?.health_concerns?.length ?? 0) > 0;
+  const hasSurgeryAnswer = typeof profile?.prior_fracture_or_surgery === "boolean";
+
+  const basicsComplete = hasGender && hasHeight && hasWeight && hasFoodLikes;
+  const healthIntakeComplete = hasPhone && hasHealthConcerns && hasSurgeryAnswer;
 
   return {
-    complete: hasGender && hasHeight && hasWeight && hasFoodLikes,
+    complete: basicsComplete && healthIntakeComplete,
     hasCompleteMeasures,
     hasHeight,
     hasGender,
     hasWeight,
     hasFoodLikes,
+    hasPhone,
+    hasHealthConcerns,
+    hasSurgeryAnswer,
+    basicsComplete,
+    healthIntakeComplete,
   };
 }

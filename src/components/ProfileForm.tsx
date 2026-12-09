@@ -18,7 +18,14 @@ const WEIGHT_OPTIONS = [
   { value: "lb" as const, label: "Lb" },
 ];
 
-export function ProfileForm({ profile }: { profile: Profile }) {
+export function ProfileForm({
+  profile,
+  requirePhone = true,
+}: {
+  profile: Profile;
+  /** Patients must keep a phone on file; admins can leave it blank. */
+  requirePhone?: boolean;
+}) {
   const [state, formAction, pending] = useActionState(updateProfileAction, initial);
   const [weightUnit, setWeightUnit] = useState<WeightUnit>(
     normalizeWeightUnit(profile.weight_unit),
@@ -43,6 +50,29 @@ export function ProfileForm({ profile }: { profile: Profile }) {
         <Label htmlFor="email">Email</Label>
         <Input id="email" value={profile.email} disabled readOnly />
       </div>
+      <div>
+        <Label htmlFor="phone">
+          Phone number{requirePhone ? "" : " (optional)"}
+        </Label>
+        <Input
+          id="phone"
+          name="phone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          required={requirePhone}
+          defaultValue={profile.phone ?? ""}
+          placeholder="9876543210 or +91 98765 43210"
+        />
+        <p className="mt-1 text-xs text-slate-500">
+          India mobile OK — country code optional.
+        </p>
+      </div>
+      <input
+        type="hidden"
+        name="require_phone"
+        value={requirePhone ? "1" : "0"}
+      />
       <fieldset>
         <legend className="mb-1.5 block text-sm font-medium text-slate-700">
           Gender

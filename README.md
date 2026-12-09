@@ -100,7 +100,7 @@ ADMIN_EMAILS=doctor@clinic.example
    Keep `ADMIN_EMAILS` aligned with `app_admins` (UI gate vs RLS). No service-role key is required for admin patient reads or chart assignment after migration 003.
 
 7. Restart `npm run dev` (if you only changed env / SQL already)
-8. **Patients:** **Sign up** a new user → complete onboarding (height, weight, food likes) → log a day on **Calendar** / open **Meal tips**
+8. **Patients:** **Sign up** a new user (phone required) → complete onboarding (height, weight, food likes, health concerns, prior surgery/fracture) → log a day on **Calendar** / open **Meal tips**
 9. Confirm in Supabase **Table Editor**:
    - `auth.users` (or Authentication → Users) — patient + doctor accounts
    - `profiles` (patients have height/food_likes; doctors may leave those null)
@@ -136,7 +136,7 @@ Do **not** commit real keys. The workflow fails clearly if secrets are missing (
 
 | Table | Purpose |
 | --- | --- |
-| `profiles` | 1:1 with `auth.users` — name, gender, height, weight goals, units, **food_likes / food_dislikes**, optional **meal_tip_chart_id** |
+| `profiles` | 1:1 with `auth.users` — name, gender, **phone**, height, weight goals, units, **food_likes / food_dislikes**, **health_concerns**, prior fracture/surgery notes, **intake_comments**, optional **meal_tip_chart_id** |
 | `daily_metrics` | One row per user per day — **weight_kg**, **height_cm**, **sugar_mg_dl**, stored **bmi**, notes |
 | `weight_logs` | Daily weight (kept in sync from Weight or Calendar) |
 | `food_logs` | Meals (optional photo) |
@@ -167,18 +167,18 @@ Do **not** commit real keys. The workflow fails clearly if secrets are missing (
 
 | Route | Purpose |
 | --- | --- |
-| `/login`, `/signup` | Auth (signup requires gender); local mode offers demo fill; signed-in users redirect to `/admin` or `/today` by `ADMIN_EMAILS` |
-| `/onboarding` | Patient-only: gender, height, weight, food likes (measures optional). Admins in `ADMIN_EMAILS` redirect to `/admin` |
+| `/login`, `/signup` | Auth (signup requires gender + phone); local mode offers demo fill; signed-in users redirect to `/admin` or `/today` by `ADMIN_EMAILS` |
+| `/onboarding` | Patient-only: (1) gender, height, weight, food likes; (2) health concerns + prior fracture/surgery + comments. Measures optional. Admins in `ADMIN_EMAILS` redirect to `/admin` |
 | `/today` | Dashboard + quick actions (metrics / meal / weight) |
 | `/calendar` | Month grid → tap day → log weight, height, sugar, BMI |
 | `/food` | Log meals |
 | `/meal-plan` | Patient view of weekly meal tip chart (food + drink tips) |
 | `/weight` | Log daily weight (syncs into `daily_metrics`) |
 | `/measures` | Waist / hip / thigh + daily steps |
-| `/profile` | Account details + storage backend status |
+| `/profile` | Account details, phone, editable health intake + storage backend status |
 | `/history` | Recent logs including daily metrics |
 | `/admin` | Patient roster (name, email, wt/BMI, assigned meal tip) → tap for detail |
-| `/admin/[userId]` | Patient detail: metrics + assign/preview that patient's meal tip chart |
+| `/admin/[userId]` | Patient detail: phone, health intake, metrics + assign/preview meal tip chart |
 | `/admin/meal-plan` | Create/edit weekly meal tip charts (seeded from handwritten template) |
 
 ## Scripts
@@ -202,7 +202,8 @@ npm run keepalive:supabase  # Free-tier keep-alive ping (needs Supabase URL + an
 - `data/templates/demo-store.json` is tracked (demo seed only)
 - Prefer Supabase for production / user data; keep local mode for offline demo
 - Free-tier Supabase pauses after ~7 idle days — enable the keep-alive Action/secrets or upgrade to Pro (see above)
-- Existing local **patients** without food likes / starting weight are prompted on `/onboarding`; emails in `ADMIN_EMAILS` (e.g. `coach@nutritrack.local`) never enter that funnel
+- Existing local **patients** without food likes / starting weight / health intake are prompted on `/onboarding`; emails in `ADMIN_EMAILS` (e.g. `coach@nutritrack.local`) never enter that funnel
+- After pulling schema changes, run `supabase/migrations/006_patient_health_intake.sql` (or re-run `schema.sql` alters) so `phone` / `health_concerns` columns exist
 - Doctors/admins are provisioned in Supabase Auth + `app_admins` + `ADMIN_EMAILS` — not via patient Sign up (see step 6 above)
 - A local account (e.g. previously signed up under `DATA_MODE=local`) does **not** automatically exist in Supabase — sign up again after connecting keys
 - **Wrong email or password** with **Storage: Supabase** while typing `*@nutritrack.local` → those demos are local-only; use Sign up or `DATA_MODE=local` (see Demo accounts above)

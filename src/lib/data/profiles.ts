@@ -2,6 +2,11 @@
 
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { getOnboardingStatus } from "@/lib/data/onboarding";
+import {
+  isValidPhone,
+  normalizeHealthConcerns,
+  normalizePhoneInput,
+} from "@/lib/health-concerns";
 import { updateStore, readStore, StoreWriteError } from "@/lib/local/db";
 import { isSupabaseConfigured } from "@/lib/mode";
 import { createClient } from "@/lib/supabase/server";
@@ -25,6 +30,7 @@ const weightUnitSchema = z.enum(["kg", "lb"]);
 const profileSchema = z.object({
   name: z.string().min(1).max(80),
   gender: genderSchema,
+  phone: z.string().min(1).max(30).nullable().optional(),
   height_unit: heightUnitSchema.default(DEFAULT_HEIGHT_UNIT),
   weight_unit: weightUnitSchema.default(DEFAULT_WEIGHT_UNIT),
   /** Canonical cm after conversion; optional on profile edit. */
@@ -59,10 +65,84 @@ function withUnitDefaults(profile: Profile): Profile {
     height_unit: normalizeHeightUnit(profile.height_unit),
     weight_unit: normalizeWeightUnit(profile.weight_unit),
     gender: normalizeGender(profile.gender),
+    phone: profile.phone?.trim() ? profile.phone.trim() : null,
     meal_tip_chart_id: profile.meal_tip_chart_id ?? null,
     food_likes: profile.food_likes ?? null,
     food_dislikes: profile.food_dislikes ?? null,
+    health_concerns: normalizeHealthConcerns(profile.health_concerns),
+    prior_fracture_or_surgery:
+      typeof profile.prior_fracture_or_surgery === "boolean"
+        ? profile.prior_fracture_or_surgery
+        : null,
+    prior_surgery_notes: profile.prior_surgery_notes?.trim()
+      ? profile.prior_surgery_notes.trim()
+      : null,
+    intake_comments: profile.intake_comments?.trim()
+      ? profile.intake_comments.trim()
+      : null,
   };
+}
+
+function parsePhoneFromForm(
+  formData: FormData,
+  options?: { required?: boolean },
+): { phone: string | null; error?: string } {
+  const raw = emptyToNull(formData.get("phone"));
+  if (raw == null) {
+    if (options?.required) return { phone: null, error: "Enter your phone number" };
+    return { phone: null };
+  }
+  if (!isValidPhone(raw)) {
+    return {
+      phone: null,
+      error:
+        "Enter a valid phone number (10-digit India mobile, or include country code)",
+    };
+  }
+  return { phone: normalizePhoneInput(raw) };
+}
+
+async function persistProfilePatch(
+  userId: string,
+  payload: Record<string, unknown>,
+): Promise<{ error?: string }> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("profiles")
+      .update(payload)
+      .eq("id", userId);
+    if (error) return { error: error.message };
+    return {};
+  }
+
+  try {
+    await updateStore((store) => {
+      const profile = store.profiles.find((p) => p.id === userId);
+      if (!profile) throw new Error("Profile not found");
+      Object.assign(profile, payload);
+      if (typeof payload.name === "string") {
+        const localUser = store.users.find((u) => u.id === userId);
+        if (localUser) localUser.name = payload.name;
+      }
+    });
+  } catch (error) {
+    if (error instanceof StoreWriteError) return { error: error.message };
+    return {
+      error: error instanceof Error ? error.message : "Could not save profile",
+    };
+  }
+  return {};
+}
+
+function revalidateProfilePaths() {
+  revalidatePath("/profile");
+  revalidatePath("/today");
+  revalidatePath("/onboarding");
+  revalidatePath("/weight");
+  revalidatePath("/history");
+  revalidatePath("/calendar");
+  revalidatePath("/admin");
 }
 
 /** Resolve height_cm from cm field or feet+inches, based on height_unit. */
@@ -163,6 +243,8 @@ export async function updateProfileAction(
   const requireFoodLikes = String(formData.get("require_food_likes") ?? "") === "1";
   const requireStartingWeight =
     String(formData.get("require_starting_weight") ?? "") === "1";
+  const requirePhone = String(formData.get("require_phone") ?? "") === "1";
+  const phoneFieldPresent = formData.has("phone");
 
   if (requireFoodLikes && !foodLikes) {
     return { error: "Tell us foods you like or prefer" };
@@ -171,9 +253,17 @@ export async function updateProfileAction(
     return { error: "Enter your current / starting weight" };
   }
 
+  let phone: string | null | undefined;
+  if (phoneFieldPresent) {
+    const phoneResolved = parsePhoneFromForm(formData, { required: requirePhone });
+    if (phoneResolved.error) return { error: phoneResolved.error };
+    phone = phoneResolved.phone;
+  }
+
   const parsed = profileSchema.safeParse({
     name: String(formData.get("name") ?? "").trim(),
     gender: String(formData.get("gender") ?? "").trim(),
+    phone: phoneFieldPresent ? phone : undefined,
     height_unit: heightUnit,
     weight_unit: weightUnit,
     height_cm: heightResolved.height_cm,
@@ -188,7 +278,7 @@ export async function updateProfileAction(
     return { error: parsed.error.issues[0]?.message ?? "Invalid profile" };
   }
 
-  const payload = {
+  const payload: Record<string, unknown> = {
     name: parsed.data.name,
     gender: parsed.data.gender,
     height_cm: parsed.data.height_cm ?? null,
@@ -201,37 +291,14 @@ export async function updateProfileAction(
     food_dislikes: parsed.data.food_dislikes ?? null,
     updated_at: new Date().toISOString(),
   };
-
-  if (isSupabaseConfigured()) {
-    const supabase = await createClient();
-    const { error } = await supabase
-      .from("profiles")
-      .update(payload)
-      .eq("id", user.id);
-    if (error) return { error: error.message };
-  } else {
-    try {
-      await updateStore((store) => {
-        const profile = store.profiles.find((p) => p.id === user.id);
-        if (!profile) throw new Error("Profile not found");
-        Object.assign(profile, payload);
-        const localUser = store.users.find((u) => u.id === user.id);
-        if (localUser) localUser.name = payload.name;
-      });
-    } catch (error) {
-      if (error instanceof StoreWriteError) return { error: error.message };
-      return {
-        error: error instanceof Error ? error.message : "Could not save profile",
-      };
-    }
+  if (phoneFieldPresent) {
+    payload.phone = parsed.data.phone ?? null;
   }
 
-  revalidatePath("/profile");
-  revalidatePath("/today");
-  revalidatePath("/onboarding");
-  revalidatePath("/weight");
-  revalidatePath("/history");
-  revalidatePath("/calendar");
+  const saved = await persistProfilePatch(user.id, payload);
+  if (saved.error) return { error: saved.error };
+
+  revalidateProfilePaths();
 
   const next = String(formData.get("next") ?? "").trim();
   if (next) {
@@ -241,4 +308,61 @@ export async function updateProfileAction(
   }
 
   return { success: "Profile saved" };
+}
+
+/** Health concerns + prior fracture/surgery + comments (onboarding step 2). */
+export async function updateHealthIntakeAction(
+  _prev: ProfileActionState,
+  formData: FormData,
+): Promise<ProfileActionState> {
+  const user = await getCurrentUser();
+  if (!user) return { error: "Not signed in" };
+
+  const requirePhone = String(formData.get("require_phone") ?? "") === "1";
+  const phoneResolved = parsePhoneFromForm(formData, { required: requirePhone });
+  if (phoneResolved.error) return { error: phoneResolved.error };
+
+  const concerns = normalizeHealthConcerns(formData.getAll("health_concerns"));
+  if (concerns.length === 0) {
+    return { error: "Select at least one health concern (or Other)" };
+  }
+
+  const surgeryRaw = String(formData.get("prior_fracture_or_surgery") ?? "").trim();
+  if (surgeryRaw !== "yes" && surgeryRaw !== "no") {
+    return { error: "Tell us if you had any fracture or operation before" };
+  }
+  const priorFractureOrSurgery = surgeryRaw === "yes";
+  const priorSurgeryNotes = emptyToNull(formData.get("prior_surgery_notes"));
+  const intakeComments = emptyToNull(formData.get("intake_comments"));
+
+  if (priorFractureOrSurgery && !priorSurgeryNotes) {
+    return {
+      error: "Add a short note about the fracture or operation",
+    };
+  }
+
+  const payload: Record<string, unknown> = {
+    health_concerns: concerns,
+    prior_fracture_or_surgery: priorFractureOrSurgery,
+    prior_surgery_notes: priorFractureOrSurgery ? priorSurgeryNotes : null,
+    intake_comments: intakeComments,
+    updated_at: new Date().toISOString(),
+  };
+  if (formData.has("phone")) {
+    payload.phone = phoneResolved.phone;
+  }
+
+  const saved = await persistProfilePatch(user.id, payload);
+  if (saved.error) return { error: saved.error };
+
+  revalidateProfilePaths();
+
+  const next = String(formData.get("next") ?? "").trim();
+  if (next) {
+    const status = await getOnboardingStatus();
+    if (status.complete) redirect("/today");
+    redirect(next);
+  }
+
+  return { success: "Health details saved" };
 }

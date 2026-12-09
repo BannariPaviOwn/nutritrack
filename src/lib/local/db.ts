@@ -23,6 +23,7 @@ import {
 import { buildDefaultMealMenuItems } from "@/lib/meal-plan/menu-seed";
 import { MEAL_MENU_CATEGORIES } from "@/lib/meal-plan/menu-constants";
 import { WEEKDAY_KEYS } from "@/lib/meal-plan/constants";
+import { normalizeHealthConcerns } from "@/lib/health-concerns";
 import { normalizeHeightUnit, normalizeWeightUnit } from "@/lib/units";
 
 const mealTypes = new Set<MealType>(["breakfast", "lunch", "dinner", "snack"]);
@@ -175,6 +176,7 @@ function normalizeProfile(raw: Partial<Profile> & { id: string }): Profile {
     email: raw.email ?? "",
     name: raw.name ?? "",
     gender: normalizeGender(raw.gender),
+    phone: raw.phone?.trim() ? raw.phone.trim() : null,
     height_cm: raw.height_cm ?? null,
     height_unit: normalizeHeightUnit(raw.height_unit),
     starting_weight_kg: raw.starting_weight_kg ?? null,
@@ -183,6 +185,17 @@ function normalizeProfile(raw: Partial<Profile> & { id: string }): Profile {
     daily_calorie_goal: raw.daily_calorie_goal ?? null,
     food_likes: raw.food_likes?.trim() ? raw.food_likes.trim() : null,
     food_dislikes: raw.food_dislikes?.trim() ? raw.food_dislikes.trim() : null,
+    health_concerns: normalizeHealthConcerns(raw.health_concerns),
+    prior_fracture_or_surgery:
+      typeof raw.prior_fracture_or_surgery === "boolean"
+        ? raw.prior_fracture_or_surgery
+        : null,
+    prior_surgery_notes: raw.prior_surgery_notes?.trim()
+      ? raw.prior_surgery_notes.trim()
+      : null,
+    intake_comments: raw.intake_comments?.trim()
+      ? raw.intake_comments.trim()
+      : null,
     meal_tip_chart_id: raw.meal_tip_chart_id ?? null,
     created_at: raw.created_at ?? new Date().toISOString(),
     updated_at: raw.updated_at ?? new Date().toISOString(),

@@ -13,6 +13,7 @@ import type {
   StepLog,
   WeightLog,
 } from "@/lib/types";
+import { normalizeHealthConcerns } from "@/lib/health-concerns";
 import {
   DEFAULT_HEIGHT_UNIT,
   DEFAULT_WEIGHT_UNIT,
@@ -70,11 +71,23 @@ function normalizeProfile(raw: Profile): Profile {
   return {
     ...raw,
     gender: normalizeGender(raw.gender),
+    phone: raw.phone?.trim() ? raw.phone.trim() : null,
     height_unit: normalizeHeightUnit(raw.height_unit ?? DEFAULT_HEIGHT_UNIT),
     weight_unit: normalizeWeightUnit(raw.weight_unit ?? DEFAULT_WEIGHT_UNIT),
     meal_tip_chart_id: raw.meal_tip_chart_id ?? null,
     food_likes: raw.food_likes ?? null,
     food_dislikes: raw.food_dislikes ?? null,
+    health_concerns: normalizeHealthConcerns(raw.health_concerns),
+    prior_fracture_or_surgery:
+      typeof raw.prior_fracture_or_surgery === "boolean"
+        ? raw.prior_fracture_or_surgery
+        : null,
+    prior_surgery_notes: raw.prior_surgery_notes?.trim()
+      ? raw.prior_surgery_notes.trim()
+      : null,
+    intake_comments: raw.intake_comments?.trim()
+      ? raw.intake_comments.trim()
+      : null,
   };
 }
 
